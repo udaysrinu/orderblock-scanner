@@ -90,10 +90,13 @@ function flowPayload() {
 // ponytail: history is read once per server start; restart after running backfill.js to see new days
 let hist = null;
 const history = () => (hist ??= loadHistory(path.join(DATA, 'history'), stocks));
-let lastReplay = { at: null, r: null };
+const replays = new Map();   // at -> result; a small most-recent cache so scrubbing back and forth is instant
 function replay(at) {
-  if (lastReplay.at !== at) lastReplay = { at, r: replayAt(history(), stocks, at, feed.names) };
-  return lastReplay.r;
+  if (replays.has(at)) { const r = replays.get(at); replays.delete(at); replays.set(at, r); return r; }
+  const r = replayAt(history(), stocks, at, feed.names);
+  replays.set(at, r);
+  if (replays.size > 24) replays.delete(replays.keys().next().value);
+  return r;
 }
 
 // ---- http ---------------------------------------------------------------

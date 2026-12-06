@@ -76,28 +76,52 @@ function connect() {
 // (board, flow, stock view) shows that instant. "Live" clears it.
 let AT = null;
 const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const rpCache = new Map();                    // at -> Promise<{ S, FLOW } | null>
+function fetchReplay(at) {
+  if (!rpCache.has(at)) {
+    rpCache.set(at, Promise.all([fetch(`/api/state?at=${at}`), fetch(`/api/flow?at=${at}`)])
+      .then(async ([st, fl]) => (st.ok ? { S: await st.json(), FLOW: await fl.json() } : null)).catch(() => null));
+    if (rpCache.size > 200) rpCache.delete(rpCache.keys().next().value);
+  }
+  return rpCache.get(at);
+}
+// The slider moves by the minute so the thumb glides; the data exists every 5 minutes, so the
+// instant shown is the last 5-minute mark at or before the thumb.
+const rpMin = () => Math.floor(+$('#rpTime').value / 5) * 5;
 async function loadReplay() {
-  const at = `${$('#rpDate').value}T${hm(+$('#rpTime').value)}`;
-  $('#rpClock').textContent = at.slice(11);
-  if (!$('#rpDate').value) return;
+  const day = $('#rpDate').value, m = rpMin(), at = `${day}T${hm(m)}`;
+  $('#rpClock').textContent = hm(m);
+  if (!day || at === AT) return;
   AT = at; stockCache.clear();
   document.body.classList.add('replaying'); $('#rpLive').hidden = false;
-  const [st, fl] = await Promise.all([fetch(`/api/state?at=${at}`), fetch(`/api/flow?at=${at}`)]);
+  const r = await fetchReplay(at);
   if (AT !== at) return;                       // a newer pick came in while this one loaded
-  if (!st.ok) { $('#banner').classList.remove('hidden'); $('#banner span').textContent = `No stored candles for ${at.replace('T', ' ')} (weekend, holiday, or not downloaded yet)`; return; }
-  S = await st.json(); FLOW = await fl.json();
+  if (!r) { stopPlay(); $('#banner').classList.remove('hidden'); $('#banner span').textContent = `No stored candles for ${at.replace('T', ' ')} (weekend, holiday, or not downloaded yet)`; return; }
+  S = r.S; FLOW = r.FLOW;
   bySym.clear(); S.stocks.forEach((s) => bySym.set(s.sym, s));
-  renderAll(true);
+  renderAll();                                 // not forced: cards that keep their place update in place
+  if (m < 930) fetchReplay(`${day}T${hm(m + 5)}`);   // warm the next step
+}
+let playTimer = null;
+function stopPlay() { clearInterval(playTimer); playTimer = null; $('#rpPlay').textContent = '▶'; }
+function togglePlay() {
+  if (playTimer) return stopPlay();
+  const d = $('#rpDate'), t = $('#rpTime');
+  if (!d.value) d.value = d.max;               // nothing picked yet: play the latest stored day
+  if (+t.value >= 930) t.value = 560;          // at the close: start again from 09:20
+  $('#rpPlay').textContent = '❚❚';
+  playTimer = setInterval(() => { t.value = Math.min(930, rpMin() + 5); loadReplay(); if (+t.value >= 930) stopPlay(); }, 450);
+  loadReplay();
 }
 function goLive() {
-  AT = null; stockCache.clear(); $('#rpDate').value = ''; $('#rpLive').hidden = true;
+  stopPlay(); AT = null; stockCache.clear(); $('#rpDate').value = ''; $('#rpLive').hidden = true;
   document.body.classList.remove('replaying');
   fetch('/api/flow').then((r) => r.json()).then((f) => { if (!AT) FLOW = f; });   // the board itself returns with the next 1s tick
 }
 fetch('/api/replay/days').then((r) => r.json()).then(({ days }) => {
   if (!days.length) return;                    // nothing stored yet: run node backfill.js
   $('#replay').hidden = false; $('#rpDate').min = days[0]; $('#rpDate').max = days.at(-1);
-  $('#rpDate').onchange = loadReplay; $('#rpTime').oninput = loadReplay; $('#rpLive').onclick = goLive;
+  $('#rpDate').onchange = () => { AT = null; loadReplay(); }; $('#rpTime').oninput = loadReplay; $('#rpLive').onclick = goLive; $('#rpPlay').onclick = togglePlay;
 }).catch(() => {});
 
 // keep the newest flow point in step with the 1s ticks
