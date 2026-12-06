@@ -5,9 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allStocks, INDICES } from './lib/universe.js';
 import { Feed } from './lib/feed.js';
-import { analyze, seriesFor, profile } from './lib/engine.js';
+import { seriesFor } from './lib/engine.js';
+import { buildBoard } from './lib/board.js';
+import { loadHistory, replayAt, replayDays } from './lib/replay.js';
 import { OpenInterest } from './lib/oi.js';
-import { buildPlan, sessionPhase, replayORB } from './lib/plans.js';
+import { sessionPhase, replayORB } from './lib/plans.js';
 import { SignalTracker } from './lib/signals.js';
 import { Logos } from './lib/logos.js';
 
@@ -20,7 +22,6 @@ try {
   }
 } catch {}
 const PORT = Number(process.env.PORT) || 4173;
-const CONTENDERS = 24;
 
 const stocks = allStocks();
 const sectorOf = new Map(stocks.map((s) => [s.sym, s.sector]));
@@ -53,40 +54,10 @@ const analysis = new Map();
 const downsample = (arr, step) => arr.filter((_, i) => i % step === 0 || i === arr.length - 1);
 
 function rebuild() {
-  const rows = [];
-  for (const { sym, sector } of stocks) {
-    const q = feed.quotes.get(sym);
-    if (!q) continue;
-    const o = oi.data.get(sym);
-    const a = analyze(sym, feed.candles.get(sym), q, o);
-    if (a) analysis.set(sym, a);
-    const prev = analysis.get(sym);
-    const pl = prev ? buildPlan(prev, feed.candles.get(sym), q, o) : null;
-    if (pl) plans.set(sym, pl);
-    rows.push({
-      ...(pl ? { plan: (({ setup, side, state, entry, stop, t1, t2, rr, conf, action }) => ({ setup, side, state, entry, stop, t1, t2, rr, conf, action }))(pl.plan) } : {}),
-      sym, sector, name: feed.names.get(sym) || sym,
-      price: q.price, prev: q.prevClose, chg: ((q.price - q.prevClose) / q.prevClose) * 100,
-      tickDir: Math.sign(q.price - q.prevPrice),
-      ...(o && o.oi != null ? { oi: o.oi, prevOI: o.prevOI, dOI: o.dOI, dOIpct: o.dOIpct, buildup: o.buildup, fut: o.fut, futChg: o.futChg, lot: oi.contracts.get(sym)?.lot } : {}),
-      ...(prev ? {
-        score: prev.score, bias: prev.bias, tag: prev.tag, pattern: prev.pattern, rule: prev.rule,
-        zone: prev.zone, R: prev.R, S: prev.S, rr: prev.rr, stop: prev.stop, target: prev.target,
-        vwap: prev.vwap, dvwap: prev.dvwap, rvol: prev.rvol, structure: prev.structure,
-        dayHigh: prev.dayHigh, dayLow: prev.dayLow,
-      } : { score: 0, bias: 'neutral' }),
-    });
-  }
-  // Rank each side by conviction.
-  const bulls = rows.filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
-  const bears = rows.filter((r) => r.score < 0).sort((a, b) => a.score - b.score);
-  for (const r of rows) { r.status = 'HERD'; r.rank = null; r.side = null; }
-  bulls.forEach((r, i) => { r.rank = i + 1; r.side = 'bull'; r.status = i === 0 ? 'TOP' : i < CONTENDERS ? 'CONTENDER' : 'HERD'; });
-  bears.forEach((r, i) => { r.rank = i + 1; r.side = 'bear'; r.status = i === 0 ? 'TOP' : i < CONTENDERS ? 'CONTENDER' : 'HERD'; });
-  for (const r of [...bulls.slice(0, CONTENDERS), ...bears.slice(0, CONTENDERS)]) {
-    const cs = feed.candles.get(r.sym);
-    if (cs) r.profile = profile(cs.slice(-75), 20);
-  }
+  const { rows, bulls, bears } = buildBoard(stocks, (sym) => ({
+    candles: feed.candles.get(sym), quote: feed.quotes.get(sym), oi: oi.data.get(sym),
+    name: feed.names.get(sym), lot: oi.contracts.get(sym)?.lot,
+  }), undefined, { analysis, plans });
 
   signals.update(rows);
 
@@ -115,6 +86,16 @@ function flowPayload() {
   return out;
 }
 
+// ---- replay (past instants) ----------------------------------------------
+// ponytail: history is read once per server start; restart after running backfill.js to see new days
+let hist = null;
+const history = () => (hist ??= loadHistory(path.join(DATA, 'history'), stocks));
+let lastReplay = { at: null, r: null };
+function replay(at) {
+  if (lastReplay.at !== at) lastReplay = { at, r: replayAt(history(), stocks, at, feed.names) };
+  return lastReplay.r;
+}
+
 // ---- http ---------------------------------------------------------------
 const clients = new Set();
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -134,7 +115,11 @@ const server = http.createServer((req, res) => {
     req.on('close', () => clients.delete(res));
     return;
   }
-  if (url.pathname === '/api/state') return json(res, state);
+  const at = url.searchParams.get('at');
+  const rp = at ? replay(at) : null;
+  if (at && !rp) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"error":"no stored candles for that instant; run node backfill.js"}'); }
+  if (url.pathname === '/api/replay/days') return json(res, { days: replayDays(history()) });
+  if (url.pathname === '/api/state') return json(res, rp ? rp.state : state);
   if (url.pathname.startsWith('/logo/')) {
     const sym = decodeURIComponent(url.pathname.slice(6)).toUpperCase();
     logos.get(sym).then(({ type, body }) => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=604800' }); res.end(body); });
@@ -168,9 +153,21 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname === '/auth/upstox/logout') { oi.logout(); res.writeHead(302, { Location: '/' }); return res.end(); }
-  if (url.pathname === '/api/flow') return json(res, flowPayload());
+  if (url.pathname === '/api/flow') return json(res, rp ? rp.flow : flowPayload());
   if (url.pathname.startsWith('/api/stock/')) {
     const sym = decodeURIComponent(url.pathname.slice(11));
+    if (rp) {
+      const w = rp.wins.get(sym), a = rp.analysis.get(sym);
+      if (!w) { res.writeHead(404); return res.end('{}'); }
+      const today = w.win.slice(w.todayStart);
+      return json(res, {
+        sym, name: feed.names.get(sym) || sym, sector: sectorOf.get(sym),
+        analysis: a || null, plan: rp.plans.get(sym) || null,
+        replay: a ? replayORB(w.win, a.atr) : null,
+        series: seriesFor(w.win, Number(url.searchParams.get('bars')) || 75),
+        intraday: { t: today.map((k) => k.t + 300), c: today.map((k) => k.c), prev: w.quote.prevClose },
+      });
+    }
     const cs = feed.candles.get(sym), q = feed.quotes.get(sym);
     if (!cs || !q) { res.writeHead(404); return res.end('{}'); }
     return json(res, {

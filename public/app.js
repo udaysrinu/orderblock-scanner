@@ -67,10 +67,39 @@ wide.addEventListener('change', applyMode);
 // ------------------------------------------------------------------ data stream
 function connect() {
   const es = new EventSource('/api/stream');
-  es.addEventListener('state', (e) => { S = JSON.parse(e.data); bySym.clear(); S.stocks.forEach((s) => bySym.set(s.sym, s)); patchFlow(); renderAll(); });
-  es.addEventListener('flow', (e) => { FLOW = JSON.parse(e.data); patchFlow(); if (wide.matches) renderPipeline(); else renderFlow(); });
+  es.addEventListener('state', (e) => { if (AT) return; S = JSON.parse(e.data); bySym.clear(); S.stocks.forEach((s) => bySym.set(s.sym, s)); patchFlow(); renderAll(); });
+  es.addEventListener('flow', (e) => { if (AT) return; FLOW = JSON.parse(e.data); patchFlow(); if (wide.matches) renderPipeline(); else renderFlow(); });
   es.onerror = () => { $('#banner').classList.remove('hidden'); $('#banner span').textContent = 'Reconnecting to live feed…'; };
 }
+// ------------------------------------------------------------------ replay a past date and time
+// While AT is set the live stream is ignored and every request carries ?at=, so the whole page
+// (board, flow, stock view) shows that instant. "Live" clears it.
+let AT = null;
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+async function loadReplay() {
+  const at = `${$('#rpDate').value}T${hm(+$('#rpTime').value)}`;
+  $('#rpClock').textContent = at.slice(11);
+  if (!$('#rpDate').value) return;
+  AT = at; stockCache.clear();
+  document.body.classList.add('replaying'); $('#rpLive').hidden = false;
+  const [st, fl] = await Promise.all([fetch(`/api/state?at=${at}`), fetch(`/api/flow?at=${at}`)]);
+  if (AT !== at) return;                       // a newer pick came in while this one loaded
+  if (!st.ok) { $('#banner').classList.remove('hidden'); $('#banner span').textContent = `No stored candles for ${at.replace('T', ' ')} (weekend, holiday, or not downloaded yet)`; return; }
+  S = await st.json(); FLOW = await fl.json();
+  bySym.clear(); S.stocks.forEach((s) => bySym.set(s.sym, s));
+  renderAll(true);
+}
+function goLive() {
+  AT = null; stockCache.clear(); $('#rpDate').value = ''; $('#rpLive').hidden = true;
+  document.body.classList.remove('replaying');
+  fetch('/api/flow').then((r) => r.json()).then((f) => { if (!AT) FLOW = f; });   // the board itself returns with the next 1s tick
+}
+fetch('/api/replay/days').then((r) => r.json()).then(({ days }) => {
+  if (!days.length) return;                    // nothing stored yet: run node backfill.js
+  $('#replay').hidden = false; $('#rpDate').min = days[0]; $('#rpDate').max = days.at(-1);
+  $('#rpDate').onchange = loadReplay; $('#rpTime').oninput = loadReplay; $('#rpLive').onclick = goLive;
+}).catch(() => {});
+
 // keep the newest flow point in step with the 1s ticks
 function patchFlow() {
   if (!S) return;
@@ -102,10 +131,11 @@ function renderAll(force) {
 
 function renderHeader() {
   const open = S.market === 'open';
-  $$('[data-mkt]').forEach((el) => { el.classList.toggle('closed', !open); el.querySelector('b').textContent = open ? 'Open' : S.market === 'pre-open' ? 'Pre-open' : 'Closed'; });
+  $$('[data-mkt]').forEach((el) => { el.classList.toggle('closed', !open); el.querySelector('b').textContent = S.replay ? 'Replay' : open ? 'Open' : S.market === 'pre-open' ? 'Pre-open' : 'Closed'; });
   const stale = Date.now() - S.ts > 5000;
   const b = $('#banner');
-  if (!open) { b.classList.remove('hidden'); $('#banner span').textContent = `Market closed · showing last session as of ${istTime(S.asOf / 1000)} IST`; }
+  if (S.replay) { b.classList.remove('hidden'); $('#banner span').textContent = `Replay · ${S.replay.replace('T', ' ')} IST · built only from candles that had closed by then · no futures OI`; }
+  else if (!open) { b.classList.remove('hidden'); $('#banner span').textContent = `Market closed · showing last session as of ${istTime(S.asOf / 1000)} IST`; }
   else if (stale) { b.classList.remove('hidden'); $('#banner span').textContent = 'Waiting for the next update…'; }
   else b.classList.add('hidden');
   $('#mktMeta').textContent = `${S.counts.total} STOCKS · AS OF ${new Date(S.asOf).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false })}`;
@@ -203,7 +233,7 @@ function renderTiers(force) {
 async function getStock(sym, maxAge = 12000) {
   const c = stockCache.get(sym);
   if (c && Date.now() - c.at < maxAge) return c.data;
-  const r = await fetch(`/api/stock/${encodeURIComponent(sym)}?bars=90`).catch(() => null);
+  const r = await fetch(`/api/stock/${encodeURIComponent(sym)}?bars=90${AT ? `&at=${AT}` : ''}`).catch(() => null);
   if (!r || !r.ok) return c?.data || null;
   const data = await r.json();
   stockCache.set(sym, { data, at: Date.now() });

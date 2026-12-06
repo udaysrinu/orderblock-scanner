@@ -358,3 +358,14 @@ table.sig small { display: block; color: var(--tx3); font-size: 10px; font-famil
 .pc-lbl .lg { width: 12px; height: 12px; margin-right: 0; align-self: center; }
 .pp-h b, .pt-sym b { display: inline-flex; align-items: center; }
 .pp-h { justify-content: flex-start; } .pp-h .st-badge { margin-left: auto; }
+
+/* replay controls in the top bar */
+.replay { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.replay[hidden] { display: none; }
+.replay input[type=date] { background: transparent; border: 0; color: var(--tx); font: 600 12px var(--mono); color-scheme: dark; }
+[data-theme=light] .replay input[type=date] { color-scheme: light; }
+.replay input[type=range] { width: 150px; accent-color: var(--amber); }
+.replay b { font-size: 12px; min-width: 38px; }
+.replay button { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 8px; color: var(--g); border: 1px solid color-mix(in srgb, var(--g) 40%, transparent); }
+body.replaying .replay { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+body.replaying .brand .live, body.replaying .nav-item .live-dot, body.replaying .nav-item em { display: none; }

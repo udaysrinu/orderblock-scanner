@@ -15,12 +15,12 @@
 // No lookahead: a snapshot at time T sees only candles that had closed by T (asserted below).
 // Differences from the live screen: no futures OI (not stored historically), the price is the close
 // of the last finished 5m candle, and "previous close" is the prior session's last candle.
-import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allStocks, yahooSymbol } from './lib/universe.js';
 import { analyze } from './lib/engine.js';
+import { indexDays, windowAt, dayStr } from './lib/replay.js';
 import { buildPlan, istMin } from './lib/plans.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -28,9 +28,7 @@ const HIST = path.join(ROOT, 'data', 'history'), OUT = path.join(ROOT, 'data', '
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] ?? d;
 const OFFLINE = process.argv.includes('--offline');
 const COST = Number(arg('cost', 0.05)) / 100;
-const IST = 19800, BAR = 300;
-const istDay = (t) => Math.floor((t + IST) / 86400);
-const dayStr = (d) => new Date(d * 86400000).toISOString().slice(0, 10);
+const IST = 19800;
 const hhmm = (t) => { const m = istMin(t); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const r2 = (n) => (n == null || Number.isNaN(n) ? '' : Math.round(n * 100) / 100);
 
@@ -82,9 +80,8 @@ for (let i = 0; i < stocks.length; i += 4) {
   await Promise.all(stocks.slice(i, i + 4).map(async ({ sym }) => {
     try {
       const c = await history(sym);
-      const days = [];
-      c.forEach((k, j) => { const d = istDay(k.t); if (days.at(-1)?.day === d) days.at(-1).b = j + 1; else days.push({ day: d, a: j, b: j + 1 }); });
-      if (days.length > 4) data.set(sym, { c, days });
+      const d = indexDays(c);
+      if (d.days.length > 4) data.set(sym, d);
     } catch (e) { console.warn('skip', e.message); }
   }));
   if (!OFFLINE) await new Promise((r) => setTimeout(r, 150));
@@ -101,15 +98,11 @@ for (const day of allDays) {
     const rows = [];
     for (const { sym, sector } of stocks) {
       const d = data.get(sym); if (!d) continue;
-      const di = d.days.findIndex((x) => x.day === day); if (di < 4) continue;
-      let end = d.days[di].a; while (end < d.days[di].b && d.c[end].t + BAR <= T) end++;
-      if (end === d.days[di].a) continue;           // no finished candle yet today
-      const win = d.c.slice(d.days[di - 4].a, end); // the live tool's window: 4 prior sessions + today so far
-      assert(win.at(-1).t + BAR <= T, 'lookahead');
-      const quote = { price: win.at(-1).c, prevClose: d.c[d.days[di].a - 1].c };
+      const w = windowAt(d, day, T); if (!w) continue; // the live tool's window, candles closed by T only
+      const { win, quote, end } = w;
       const a = analyze(sym, win, quote, null); if (!a) continue;
       const p = buildPlan(a, win, quote, null, T)?.plan;
-      rows.push({ sym, sector, a, p, price: quote.price, end, d, dayEnd: d.days[di].b });
+      rows.push({ sym, sector, a, p, price: quote.price, end, d, dayEnd: w.dayEnd });
     }
     const rank = (list) => list.forEach((r, i) => { r.rank = i + 1; });
     rank(rows.filter((r) => r.a.score > 0).sort((x, y) => y.a.score - x.a.score));

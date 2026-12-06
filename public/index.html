@@ -33,6 +33,12 @@
       <div class="brand">OrderUnlock <span class="live"><i></i>LIVE</span></div>
       <div class="top-right">
         <button class="top-search" id="topSearch" aria-label="Search stocks"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search stocks</span><kbd>/</kbd></button>
+        <div class="replay" id="replay" hidden title="Replay: see the board as it stood on a past date and time">
+          <input type="date" id="rpDate" aria-label="Replay date" />
+          <input type="range" id="rpTime" min="560" max="930" step="5" value="930" aria-label="Replay time of day" />
+          <b class="mono" id="rpClock">15:30</b>
+          <button id="rpLive" hidden>Live</button>
+        </div>
         <span class="phase-pill" id="phasePill" title=""></span>
         <span class="mkt-pill" data-mkt><i></i><b>Market</b></span>
         <div class="seg theme-seg"><button data-set-theme="light" aria-label="Light">☀</button><button data-set-theme="dark" aria-label="Dark">☾</button></div>

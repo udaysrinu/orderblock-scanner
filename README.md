@@ -152,6 +152,7 @@ node backfill.js     # fetch 60 sessions of 5-minute candles, write data/snapsho
 node backtest.js     # pattern tables and a Rs 1,00,000 account simulation -> backtest/report.txt
 ```
 
+- **Replay in the app:** after `node backfill.js`, restart the server and use the date box and time slider in the top bar to see the board, flow and any stock's plan as they stood at that instant. **Live** returns to the live feed.
 - A snapshot at time T uses only candles that had closed by T. Futures OI is not in the replay.
 - `exitRule()` in `backfill.js` decides how a triggered plan ends; change it to test your own exits.
 - Yahoo keeps 5-minute candles for 60 sessions; `backfill.js` merges each run into `data/history/`, so history grows if you run it regularly.
