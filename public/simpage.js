@@ -2,7 +2,7 @@
 // Layout follows the usual backtest report: setup bar, verdict, headline tiles, equity curve,
 // breakdowns, trade list. All figures are after costs unless they say otherwise.
 import { setup, css, fmt } from './charts.js';
-import { parseTrades, filterTrades, simulate, metrics, breakdown } from './sim.js';
+import { parseTrades, filterTrades, simulate, simulateEach, metrics, breakdown } from './sim.js';
 
 const SETUPS = ['ORB LONG', 'ORB SHORT', 'OB PULLBACK LONG', 'OB PULLBACK SHORT', 'VWAP PULLBACK LONG', 'VWAP PULLBACK SHORT'];
 const rs = (n, sign) => `${n < 0 ? '−' : sign && n > 0 ? '+' : ''}₹${fmt(Math.abs(n), 0)}`;
@@ -25,7 +25,8 @@ export async function renderSim(el) {
     <h1>Simulation</h1>
     <p class="lead">Start with an amount, choose which of the tool's triggered plans to take, and see what the account would have done over ${days.length} past sessions (${T.length.toLocaleString('en-IN')} plans). Entries, stops and targets are the tool's own; nothing here is a forecast.</p>
     <form class="card sim-form" id="simForm">
-      <label>Starting amount (₹)<input name="capital" type="number" min="1000" step="1000" value="${v('capital', 100000)}"></label>
+      <label>How the money is used<select name="mode">${[['each', 'The amount on every trade, each on its own'], ['account', 'One account shared across trades']].map(([k, l]) => `<option value="${k}" ${k === v('mode', 'each') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Amount (₹)<input name="capital" type="number" min="1000" step="1000" value="${v('capital', 100000)}"></label>
       <label>Risk per trade (% of balance)<input name="riskPct" type="number" min="0.1" max="10" step="0.1" value="${v('riskPct', 1)}"></label>
       <label>Leverage<select name="leverage">${[1, 2, 3, 4, 5].map((x) => `<option ${x == v('leverage', 5) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label>Cost per round trip (% of trade value)<input name="costPct" type="number" min="0" max="1" step="0.01" value="${v('costPct', 0.05)}"></label>
@@ -47,14 +48,18 @@ export async function renderSim(el) {
 }
 
 function run(el) {
-  const fd = new FormData(el.querySelector('#simForm'));
+  const form = el.querySelector('#simForm'), acct = ['riskPct', 'leverage', 'maxOpen'];
+  for (const k of acct) form[k].disabled = false;            // disabled fields are left out of FormData
+  const fd = new FormData(form);
   const g = (k) => fd.get(k), n = (k) => Number(fd.get(k));
-  const f = { capital: n('capital') || 100000, riskPct: n('riskPct') || 1, leverage: n('leverage') || 1, costPct: n('costPct'),
+  const f = { mode: g('mode'), capital: n('capital') || 100000, riskPct: n('riskPct') || 1, leverage: n('leverage') || 1, costPct: n('costPct'),
     from: g('from'), to: g('to'), minConf: n('minConf'), side: g('side') || null, timeFrom: g('timeFrom'), timeTo: g('timeTo'),
     minStop: n('minStop'), market: g('market') || null, maxOpen: g('maxOpen') ? n('maxOpen') : '', setups: fd.getAll('setup') };
   localStorage.setItem('sim.form', JSON.stringify(f));
   const pool = filterTrades(T, f);
-  const res = simulate(pool, { ...f, maxOpen: f.maxOpen || Infinity }), m = metrics(res);
+  const each = f.mode === 'each';
+  for (const k of acct) form[k].disabled = each;              // only an account has these
+  const res = each ? simulateEach(pool, { amount: f.capital, costPct: f.costPct }) : simulate(pool, { ...f, maxOpen: f.maxOpen || Infinity }), m = metrics(res);
   last = res;
   const out = el.querySelector('#simOut');
   if (!m.trades) { out.innerHTML = '<div class="card"><p>No trades match these rules.</p></div>'; return; }
@@ -63,20 +68,25 @@ function run(el) {
   let cum = 0;
   const list = res.taken.map((t) => ({ ...t, cum: (cum += t.pnl) }));
   out.innerHTML = `
-    <div class="card sim-verdict"><b class="${cls(m.net)}">${m.net >= 0 ? 'Made' : 'Lost'} ${rs(Math.abs(m.net))} (${m.netPct.toFixed(1)}%)</b> over ${m.days} sessions and ${m.trades.toLocaleString('en-IN')} trades.
+    <div class="card sim-verdict">${each
+      ? `<b class="${cls(m.net)}">${rs(f.capital)} on each of ${m.trades.toLocaleString('en-IN')} trades ${m.net >= 0 ? 'made' : 'lost'} ${rs(Math.abs(m.net))} in total</b>: ${rs(m.expectancy, true)} a trade on average, which is ${((m.expectancy / f.capital) * 100).toFixed(3)}% of the amount.`
+      : `<b class="${cls(m.net)}">${m.net >= 0 ? 'Made' : 'Lost'} ${rs(Math.abs(m.net))} (${m.netPct.toFixed(1)}%)</b> over ${m.days} sessions and ${m.trades.toLocaleString('en-IN')} trades.`}
       Before costs the trades ${m.gross >= 0 ? 'made' : 'lost'} ${rs(Math.abs(m.gross))}; costs took ${rs(m.costs)}.
       ${m.trades < 100 ? '<br><span class="warn">Fewer than 100 trades: too few to trust the result.</span>' : ''}
       <br><small class="muted">Past sessions only. Rules chosen after looking at the results usually stop working on new days: in the stored test, none of the 20 best filters from the first half of the sessions made money in the second half.</small></div>
     <div class="score-row sim-tiles">
-      ${tile('Net profit', rs(m.net, true), `${rs(res.capital)} became ${rs(res.final)}`, cls(m.net))}
+      ${each ? tile('Total over all trades', rs(m.net, true), `${rs(m.expectancy, true)} a trade on average`, cls(m.net))
+        : tile('Net profit', rs(m.net, true), `${rs(res.capital)} became ${rs(res.final)}`, cls(m.net))}
       ${tile('Win rate', `${m.winRate.toFixed(0)}%`, `average win ${rs(m.avgWin)}, average loss ${rs(m.avgLoss)}`)}
       ${tile('Profit factor', m.profitFactor == null ? '—' : m.profitFactor.toFixed(2), 'money won ÷ money lost; above 1 is profitable')}
-      ${tile('Largest fall', `${m.maxDDPct.toFixed(0)}%`, `from a peak, measured at day ends; worst day ${rs(m.worstDay)}`, 'dn')}
-      ${tile('Trades taken', m.trades.toLocaleString('en-IN'), `${m.skipped.toLocaleString('en-IN')} skipped: no free margin or position limit`)}
+      ${each ? tile('Largest fall', rs(m.maxDDRs), `in the running total, from a peak, at day ends; worst day ${rs(m.worstDay)}`, 'dn')
+        : tile('Largest fall', `${m.maxDDPct.toFixed(0)}%`, `from a peak, measured at day ends; worst day ${rs(m.worstDay)}`, 'dn')}
+      ${each ? tile('Trades taken', m.trades.toLocaleString('en-IN'), `all of them; at the busiest moment ${m.peakOpen} were open at once, needing ${rs(m.peakOpen * f.capital)}`)
+        : tile('Trades taken', m.trades.toLocaleString('en-IN'), `${m.skipped.toLocaleString('en-IN')} skipped: no free margin or position limit`)}
       ${tile('Total costs', rs(m.costs), `${rs(m.expectancy, true)} a trade after costs`)}
     </div>
-    <div class="card"><h3>Account balance, day by day</h3><canvas id="simEq" style="width:100%;height:240px;display:block"></canvas>
-      <small class="muted">Dashed line = the starting amount. Losing days: ${m.losingDays} of ${m.days}. Best day ${rs(m.bestDay, true)}, worst day ${rs(m.worstDay)}. Longest run of losing trades: ${m.worstStreak}. Largest win ${rs(m.largestWin)}, largest loss ${rs(m.largestLoss)}.</small></div>
+    <div class="card"><h3>${each ? 'Running total of profit, day by day' : 'Account balance, day by day'}</h3><canvas id="simEq" style="width:100%;height:240px;display:block"></canvas>
+      <small class="muted">Dashed line = ${each ? 'zero' : 'the starting amount'}. Losing days: ${m.losingDays} of ${m.days}. Best day ${rs(m.bestDay, true)}, worst day ${rs(m.worstDay)}. Longest run of losing trades: ${m.worstStreak}. Largest win ${rs(m.largestWin)}, largest loss ${rs(m.largestLoss)}.</small></div>
     <div class="sim-3">
       ${table('By confidence', breakdown(res.taken, (t) => `${t.conf}%`, ['83%', '67%', '50%']))}
       ${table('By setup', breakdown(res.taken, (t) => t.setup))}

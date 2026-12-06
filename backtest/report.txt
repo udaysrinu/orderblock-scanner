@@ -71,6 +71,17 @@ Worst filters (the same way):
   found  -0.49R on  357  ->  later  -0.12R on  275   Setup = OB PULLBACK LONG  AND  Trade vs the market = against the market
   found  -0.52R on  202  ->  later  -0.27R on  164   Confidence = 67%  AND  Stop distance = under 0.15%
 
+Rs 1,00,000 on every trade, each on its own (every trade taken, no leverage), strongest recommendation first
+  ALL TRADES                15259 trades   47% won  total  -Rs 3,79,355  =   -Rs 25 a trade  (before costs   Rs 25, costs Rs 50)  best Rs 4,299  worst -Rs 2,544
+  confidence 83%             2606 trades   49% won  total    -Rs 21,548  =    -Rs 8 a trade  (before costs   Rs 42, costs Rs 50)  best Rs 3,361  worst -Rs 2,160
+  confidence 67%             6052 trades   48% won  total  -Rs 1,36,795  =   -Rs 23 a trade  (before costs   Rs 27, costs Rs 50)  best Rs 4,299  worst -Rs 2,544
+  confidence 50%             6601 trades   46% won  total  -Rs 2,21,012  =   -Rs 33 a trade  (before costs   Rs 17, costs Rs 50)  best Rs 2,933  worst -Rs 1,787
+  conviction 75-100          1518 trades   49% won  total      Rs 4,183  =     Rs 3 a trade  (before costs   Rs 53, costs Rs 50)  best Rs 2,958  worst -Rs 2,160
+  conviction 50-74           7265 trades   48% won  total  -Rs 1,81,633  =   -Rs 25 a trade  (before costs   Rs 25, costs Rs 50)  best Rs 4,299  worst -Rs 2,544
+  conviction 25-49           5328 trades   46% won  total  -Rs 1,75,075  =   -Rs 33 a trade  (before costs   Rs 17, costs Rs 50)  best Rs 3,426  worst -Rs 1,787
+  conviction under 25        1148 trades   44% won  total    -Rs 26,830  =   -Rs 23 a trade  (before costs   Rs 27, costs Rs 50)  best Rs 1,845  worst -Rs 1,580
+  Busiest moment: 121 trades open at once, which would need Rs 1,21,00,000. Losing days: 37 of 56.
+
 Account: Rs 1,00,000, 1.0% of the balance risked per trade, up to 5x intraday leverage, costs included
   every triggered plan, best confidence first      543 trades taken, 50% won  Rs 1,00,000 ->    Rs 85,329  (-15%)  worst fall 28%  worst day -Rs 8,928  best day Rs 8,957
   only 83% confidence                              491 trades taken, 51% won  Rs 1,00,000 ->    Rs 82,356  (-18%)  worst fall 29%  worst day -Rs 11,036  best day Rs 6,916

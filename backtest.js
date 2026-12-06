@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseTrades, simulate, metrics } from './public/sim.js';
+import { parseTrades, simulate, simulateEach, metrics } from './public/sim.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => Number((process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] ?? d);
@@ -79,6 +79,18 @@ function account(label, list) {
   say(`  ${label.padEnd(46)} ${String(m.trades).padStart(5)} trades taken, ${String(Math.round(m.winRate)).padStart(2)}% won  ` +
     `${inr(CAPITAL)} -> ${inr(res.final).padStart(12)}  (${m.netPct.toFixed(0)}%)  worst fall ${m.maxDDPct.toFixed(0)}%  worst day ${inr(m.worstDay)}  best day ${inr(m.bestDay)}`);
 }
+// ---- the same amount on every trade, each on its own (nothing shared, nothing skipped, no leverage)
+const eachLine = (label, list) => {
+  const m = metrics(simulateEach(list, { amount: CAPITAL }));
+  say(`  ${label.padEnd(24)} ${String(m.trades).padStart(6)} trades  ${String(Math.round(m.winRate)).padStart(3)}% won  total ${inr(m.net).padStart(13)}  ` +
+    `= ${inr(m.expectancy).padStart(8)} a trade  (before costs ${inr(m.gross / m.trades).padStart(7)}, costs ${inr(m.costs / m.trades)})  best ${inr(m.largestWin)}  worst ${inr(m.largestLoss)}`);
+};
+say(); say(`${inr(CAPITAL)} on every trade, each on its own (every trade taken, no leverage), strongest recommendation first`);
+eachLine('ALL TRADES', T);
+for (const c of [83, 67, 50]) eachLine(`confidence ${c}%`, T.filter((t) => t.conf === c));
+for (const [lo, hi, l] of [[75, 101, 'conviction 75-100'], [50, 75, 'conviction 50-74'], [25, 50, 'conviction 25-49'], [0, 25, 'conviction under 25']]) eachLine(l, T.filter((t) => Math.abs(t.score) >= lo && Math.abs(t.score) < hi));
+{ const m = metrics(simulateEach(T, { amount: CAPITAL })); say(`  Busiest moment: ${m.peakOpen} trades open at once, which would need ${inr(m.peakOpen * CAPITAL)}. Losing days: ${m.losingDays} of ${m.days}.`); }
+
 say(); say(`Account: ${inr(CAPITAL)}, ${(RISK * 100).toFixed(1)}% of the balance risked per trade, up to ${LEV}x intraday leverage, costs included`);
 account('every triggered plan, best confidence first', T);
 account('only 83% confidence', T.filter((t) => t.conf === 83));

@@ -49,6 +49,29 @@ export function simulate(trades, { capital = 100000, riskPct = 1, leverage = 5, 
   return { capital, final: eq, curve, taken, skipped, costs, maxDD };
 }
 
+// The same amount put into every trade on its own: every trade is taken, nothing is shared or skipped,
+// no leverage. Profit = amount x the trade's % move (r x stop distance) minus the round-trip cost.
+// The curve is the running total of those profits by day, starting from 0.
+export function simulateEach(trades, { amount = 100000, costPct = null } = {}) {
+  const order = [...trades].sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+  const taken = [], curve = [];
+  let cum = 0, peak = 0, maxDDRs = 0, costs = 0, day = null, dayPnl = 0;
+  const endDay = () => { peak = Math.max(peak, cum); maxDDRs = Math.max(maxDDRs, peak - cum); curve.push({ date: day, eq: cum, pnl: dayPnl }); };
+  for (const t of order) {
+    if (t.date !== day) { if (day) endDay(); day = t.date; dayPnl = 0; }
+    const gross = amount * (t.risk_pct / 100) * t.r;
+    const cost = amount * (costPct == null ? (t.risk_pct / 100) * (t.r - t.r_net) : costPct / 100);
+    taken.push({ ...t, qty: Math.floor(amount / t.entry), gross, cost, pnl: gross - cost });
+    cum += gross - cost; dayPnl += gross - cost; costs += cost;
+  }
+  if (day) endDay();
+  // most trades open at the same moment = how much money this would really need
+  let open = 0, peakOpen = 0;
+  const ev = taken.flatMap((t) => [[t.date + t.time, 1], [t.date + t.exit_time + '~', -1]]).sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]);
+  for (const [, d] of ev) { open += d; peakOpen = Math.max(peakOpen, open); }
+  return { mode: 'each', amount, capital: 0, final: cum, curve, taken, skipped: 0, costs, maxDD: 0, maxDDRs, peakOpen };
+}
+
 // The conventional report numbers, from a simulate() result.
 export function metrics(res) {
   const t = res.taken, wins = t.filter((x) => x.pnl > 0), losses = t.filter((x) => x.pnl <= 0);
@@ -57,7 +80,8 @@ export function metrics(res) {
   for (const x of t) { streak = x.pnl <= 0 ? streak + 1 : 0; worstStreak = Math.max(worstStreak, streak); }
   const dayPnl = res.curve.map((d) => d.pnl);
   return {
-    net: res.final - res.capital, netPct: (res.final / res.capital - 1) * 100,
+    net: res.final - res.capital, netPct: res.capital ? (res.final / res.capital - 1) * 100 : null,
+    maxDDRs: res.maxDDRs ?? null, peakOpen: res.peakOpen ?? null,
     gross: t.reduce((s, x) => s + x.gross, 0), costs: res.costs,
     trades: t.length, skipped: res.skipped, winRate: t.length ? (wins.length / t.length) * 100 : 0,
     grossProfit: sum(wins), grossLoss: -sum(losses), profitFactor: losses.length && sum(losses) ? sum(wins) / -sum(losses) : null,
