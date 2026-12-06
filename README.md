@@ -153,6 +153,7 @@ node backtest.js     # pattern tables and a Rs 1,00,000 account simulation -> ba
 ```
 
 - **Simulation page:** choose a starting amount, risk per trade, costs, period and which plans to take (confidence, setup, side, entry time, stop distance, market direction); it shows the verdict, net profit, win rate, profit factor, largest fall, an account-balance chart, breakdowns and the trade list. It runs the same code as `backtest.js` (`public/sim.js`).
+- **How a call is made page:** pick a date, time and stock; the chart adds each stage in order (candles, swing points, the break of structure, the order block, VWAP and trend, the score's pieces, the plan, the six confidence checks, and what happened afterwards) with that stock's real numbers.
 - **Replay in the app:** after `node backfill.js`, restart the server and use the date box and time slider in the top bar to see the board, flow and any stock's plan as they stood at that instant. **Live** returns to the live feed.
 - A snapshot at time T uses only candles that had closed by T. Futures OI is not in the replay.
 - `exitRule()` in `backfill.js` decides how a triggered plan ends; change it to test your own exits.

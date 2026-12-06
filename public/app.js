@@ -1,4 +1,5 @@
 import { renderSim } from './simpage.js';
+import { renderExplain } from './explain.js';
 import { drawStrip, drawFlow, drawFunnel, drawTile, drawSpark, drawOB, ringSVG, fmt, pct, istTime, logo } from './charts.js';
 import { initPipeline, renderPipeline, spotlight, fmtL } from './pipeline.js';
 
@@ -41,6 +42,7 @@ function showPage(p) {
   if (p === 'settings') renderSettings();
   if (p === 'signals') renderSignals();
   if (p === 'sim') renderSim($('#sim'));
+  if (p === 'explain') renderExplain($('#explain'), { at: AT, symbols: S ? S.stocks.map((s) => s.sym).sort() : [] });
   if (p === 'home' && S) requestAnimationFrame(() => renderAll(true));
   window.scrollTo({ top: 0 });
 }

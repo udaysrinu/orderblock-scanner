@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allStocks, INDICES } from './lib/universe.js';
 import { Feed } from './lib/feed.js';
-import { seriesFor } from './lib/engine.js';
+import { seriesFor, analyze, pivots, orderBlocks, vwap, ema } from './lib/engine.js';
+import { buildPlan } from './lib/plans.js';
 import { buildBoard } from './lib/board.js';
 import { loadHistory, replayAt, replayDays } from './lib/replay.js';
 import { OpenInterest } from './lib/oi.js';
@@ -99,6 +100,32 @@ function replay(at) {
   return r;
 }
 
+// ---- explain: everything behind one stock's call at one instant, for the step-by-step page
+function explain(sym, at) {
+  let win, quote, o = null, later = [], now;
+  if (at) {
+    const rp = replay(at); if (!rp) return null;
+    // no stock named: pick one whose plan is at its entry, else the strongest score
+    sym ||= [...rp.state.stocks].sort((x, y) => (y.plan?.state === 'TRIGGERED') - (x.plan?.state === 'TRIGGERED') || (y.plan?.conf ?? 0) - (x.plan?.conf ?? 0) || Math.abs(y.score) - Math.abs(x.score))[0]?.sym;
+    const w = rp.wins.get(sym); if (!w) return null;
+    win = w.win; quote = w.quote; now = w.quote.ts; later = history().get(sym).c.slice(w.end, w.dayEnd);
+  } else {
+    sym ||= [...state.stocks].sort((x, y) => Math.abs(y.score) - Math.abs(x.score))[0]?.sym;
+    win = feed.candles.get(sym); quote = feed.quotes.get(sym); o = oi.data.get(sym);
+  }
+  const a = win && quote && analyze(sym, win, quote, o); if (!a) return null;
+  const pl = buildPlan(a, win, quote, o, now);
+  const piv = pivots(win), obs = orderBlocks(win, piv, a.atr), off = Math.max(0, win.length - 105);
+  const cut = (l) => l.filter((p) => p.i >= off).map((p) => ({ i: p.i - off, p: p.p }));
+  return {
+    sym, name: feed.names.get(sym) || sym, sector: sectorOf.get(sym), at: at || null, asOf: win.at(-1).t + 300,
+    candles: win.slice(off), later, vwap: vwap(win).slice(off), ema: ema(win.map((k) => k.c), 20).slice(off),
+    swings: { highs: cut(piv.highs), lows: cut(piv.lows) },
+    blocks: obs.map((b) => ({ dir: b.dir, i: b.i - off, bosI: b.bosI - off, bos: b.bos, top: b.top, bot: b.bot, mitigated: b.mitigated })),
+    analysis: a, plan: pl?.plan || null, story: pl?.story || [],
+  };
+}
+
 // ---- http ---------------------------------------------------------------
 const clients = new Set();
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -125,6 +152,11 @@ const server = http.createServer((req, res) => {
   // the backtest's triggered plans and its run summary, for the Simulation page
   const bt = { '/api/trades': ['trades.csv', 'text/csv'], '/api/backtest': ['summary.json', 'application/json'] }[url.pathname];
   if (bt) return fs.readFile(path.join(ROOT, 'backtest', bt[0]), (err, buf) => { res.writeHead(err ? 404 : 200, { 'Content-Type': bt[1], 'Cache-Control': 'no-store' }); res.end(err ? '' : buf); });
+  if (url.pathname.startsWith('/api/explain')) {
+    const x = explain(decodeURIComponent(url.pathname.slice(13)) || null, at);
+    if (!x) { res.writeHead(404); return res.end('{}'); }
+    return json(res, x);
+  }
   if (url.pathname === '/api/state') return json(res, rp ? rp.state : state);
   if (url.pathname.startsWith('/logo/')) {
     const sym = decodeURIComponent(url.pathname.slice(6)).toUpperCase();
