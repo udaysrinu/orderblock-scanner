@@ -7,13 +7,17 @@ import { parseTrades, filterTrades, simulate, simulateEach, metrics, breakdown }
 const SETUPS = ['ORB LONG', 'ORB SHORT', 'OB PULLBACK LONG', 'OB PULLBACK SHORT', 'VWAP PULLBACK LONG', 'VWAP PULLBACK SHORT'];
 const rs = (n, sign) => `${n < 0 ? '−' : sign && n > 0 ? '+' : ''}₹${fmt(Math.abs(n), 0)}`;
 const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'dn' : '');
-let T = null, last = null;
+let T = null, last = null, SUM = null;
+const viz = { day: null, now: 930, raf: null, rows: [], days: [] };   // the one-day play-through
+const min = (s) => +s.slice(0, 2) * 60 + +s.slice(3);
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
 
 export async function renderSim(el) {
   if (!T) {
     const r = await fetch('/api/trades').catch(() => null);
     if (!r || !r.ok) { el.innerHTML = '<div class="subpage"><h1>Simulation</h1><div class="card"><p>No backtest data yet. Run <b>node backfill.js</b> in the project folder, then reload.</p></div></div>'; return; }
     T = parseTrades(await r.text());
+    SUM = await fetch('/api/backtest').then((x) => (x.ok ? x.json() : null)).catch(() => null);
   }
   if (el.querySelector('#simForm')) return run(el);
   const days = [...new Set(T.map((t) => t.date))].sort();
@@ -85,6 +89,17 @@ function run(el) {
         : tile('Trades taken', m.trades.toLocaleString('en-IN'), `${m.skipped.toLocaleString('en-IN')} skipped: no free margin or position limit`)}
       ${tile('Total costs', rs(m.costs), `${rs(m.expectancy, true)} a trade after costs`)}
     </div>
+    ${loopStrip(res, pool.length)}
+    <div class="card vz"><h3>Trades per day</h3>
+      <div class="vz-legend"><span><i class="k up"></i>closed with a profit (above the line)</span><span><i class="k dn"></i>closed with a loss (below the line)</span></div>
+      <canvas id="simDays" style="width:100%;height:170px;display:block;cursor:pointer"></canvas><div class="vz-tip" hidden></div>
+      <small class="muted">One bar per session. Click a day to play it below.</small></div>
+    <div class="card vz"><h3>One day, trade by trade: <span id="vzDay"></span></h3>
+      <div class="vz-bar"><button id="vzPlay" class="sim-btn" style="float:none" aria-label="Play the day">▶ Play</button>
+        <input type="range" id="vzT" min="570" max="930" step="1" value="930" aria-label="Time of day"><b class="mono" id="vzClock"></b><span id="vzStats" class="muted"></span></div>
+      <div class="vz-legend"><span><i class="k open"></i>still open at the time shown</span><span><i class="k up"></i>closed with a profit (thick)</span><span><i class="k dn thin"></i>closed with a loss (thin)</span></div>
+      <canvas id="simGantt" style="width:100%;display:block"></canvas><div class="vz-tip" hidden></div>
+      <small class="muted">Each line is one trade, from the moment it was entered to the moment it was closed, in the order they opened. A trade stays grey until it closes, because its result is not known before then.</small></div>
     <div class="card"><h3>${each ? 'Running total of profit, day by day' : 'Account balance, day by day'}</h3><canvas id="simEq" style="width:100%;height:240px;display:block"></canvas>
       <small class="muted">Dashed line = ${each ? 'zero' : 'the starting amount'}. Losing days: ${m.losingDays} of ${m.days}. Best day ${rs(m.bestDay, true)}, worst day ${rs(m.worstDay)}. Longest run of losing trades: ${m.worstStreak}. Largest win ${rs(m.largestWin)}, largest loss ${rs(m.largestLoss)}.</small></div>
     <div class="sim-3">
@@ -97,6 +112,7 @@ function run(el) {
       ${list.slice(-200).reverse().map((t) => `<tr><td>${t.date}</td><td>${t.time}→${t.exit_time}</td><td>${t.sym}</td><td>${t.side === 'BUY' ? 'Buy' : 'Sell'} · ${t.setup}</td><td>${t.conf}%</td><td>${t.qty}</td><td class="mono">${fmt(t.entry)}</td><td class="mono">${fmt(t.exit)}</td><td>${t.outcome}</td><td class="${cls(t.pnl)} mono">${rs(t.pnl, true)}</td><td class="${cls(t.cum)} mono">${rs(t.cum, true)}</td></tr>`).join('')}
       </table></div><small class="muted">${m.trades > 200 ? 'Latest 200 shown.' : ''} If a 5-minute candle touched both the stop and a target, the stop is counted.</small></div>`;
   drawEquity(out.querySelector('#simEq'), res);
+  initViz(out, res);
   out.querySelector('#simCsv').onclick = () => {
     const cols = ['date', 'time', 'exit_time', 'sym', 'setup', 'side', 'conf', 'qty', 'entry', 'exit', 'outcome', 'gross', 'cost', 'pnl'];
     const csv = [cols.join(','), ...res.taken.map((t) => cols.map((c) => (typeof t[c] === 'number' ? Math.round(t[c] * 100) / 100 : t[c])).join(','))].join('\n');
@@ -116,4 +132,115 @@ function drawEquity(cv, res) {
   g.setLineDash([4, 4]); g.strokeStyle = TX3; g.beginPath(); g.moveTo(L, Y(res.capital)); g.lineTo(w - 8, Y(res.capital)); g.stroke(); g.setLineDash([]);
   g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke();
   g.fillStyle = TX3; g.fillText(res.curve[0].date, L, h - 5); const e = res.curve.at(-1).date; g.fillText(e, w - 8 - g.measureText(e).width, h - 5);
+}
+
+// ------------------------------------------------------------------ how the trades happen
+// 1. The loop as a strip of steps with the real counts from the run.
+function loopStrip(res, matching) {
+  const n = (x) => Number(x).toLocaleString('en-IN');
+  const oc = breakdown(res.taken, (t) => t.outcome, ['STOP', 'SQUARED OFF', 'T1 then breakeven', 'T1 then squared off', 'T2']);
+  const name = { STOP: 'Stopped out', 'SQUARED OFF': 'Closed at 15:15', 'T1 then breakeven': 'Target 1, then out at entry', 'T1 then squared off': 'Target 1, then 15:15', T2: 'Target 2' };
+  const step = (k, big, txt) => `<div class="lp-step"><span>${k}</span><b>${big}</b><small>${txt}</small></div>`;
+  return `<div class="card"><h3>How the simulation runs</h3>
+    <div class="lp">
+      ${SUM ? step('1 · Look', n(SUM.scanned), `stock snapshots: ${SUM.stocks} stocks, every 5 minutes, ${SUM.sessions} sessions. Each sees only candles that had closed`) : ''}
+      ${SUM ? step('2 · Plan', n(SUM.triggeredRows), 'of those snapshots had a plan in the TRIGGERED state (price at the entry)') : ''}
+      ${step('3 · Enter', n(SUM ? SUM.trades : T.length), 'trades: the first trigger per stock per setup per day, confidence 50%+, at the last closed price')}
+      ${step('4 · Your rules', n(res.taken.length), `taken of ${n(matching)} that match the form above`)}
+      ${step('5 · Exit', n(res.taken.length), 'followed candle by candle to the stop, a target, or 15:15')}
+    </div>
+    <div class="lp-out">${oc.map((o) => `<div class="o${['STOP', 'SQUARED OFF', 'T1 then breakeven', 'T1 then squared off', 'T2'].indexOf(o.key)}" style="flex:${o.trades}" title="${name[o.key]}: ${n(o.trades)} trades, ${rs(o.net / o.trades, true)} each on average"><b>${((o.trades / res.taken.length) * 100).toFixed(0)}%</b><span>${name[o.key]}</span><small>${rs(o.net / o.trades, true)} each</small></div>`).join('')}</div>
+    <small class="muted">How the taken trades ended, and what each kind made on average after costs. Bar widths are the share of trades.</small></div>`;
+}
+
+function tip(cv, html, x, y) {
+  const t = cv.nextElementSibling;
+  if (!html) { t.hidden = true; return; }
+  t.innerHTML = html; t.hidden = false;
+  t.style.left = `${Math.min(x + 12, cv.offsetWidth - 230)}px`; t.style.top = `${cv.offsetTop + y + 12}px`;
+}
+
+function initViz(out, res) {
+  cancelAnimationFrame(viz.raf); viz.raf = null;
+  const byDay = new Map();
+  for (const t of res.taken) { if (!byDay.has(t.date)) byDay.set(t.date, []); byDay.get(t.date).push(t); }
+  viz.days = [...byDay].map(([date, l]) => ({ date, l, won: l.filter((t) => t.pnl > 0).length, lost: l.filter((t) => t.pnl <= 0).length, net: l.reduce((s, t) => s + t.pnl, 0) }));
+  if (!byDay.has(viz.day)) viz.day = viz.days.at(-1).date;
+  const dc = out.querySelector('#simDays'), gc = out.querySelector('#simGantt'), sl = out.querySelector('#vzT'), pb = out.querySelector('#vzPlay');
+  const pick = (date) => { viz.day = date; viz.now = 930; sl.value = 930; stop(); drawDays(dc); gantt(); };
+  const gantt = () => drawGantt(gc, out);
+  const stop = () => { cancelAnimationFrame(viz.raf); viz.raf = null; pb.textContent = '▶ Play'; };
+  dc.onclick = (e) => { const d = dayAt(dc, e); if (d) pick(d.date); };
+  dc.onmousemove = (e) => { const d = dayAt(dc, e); tip(dc, d && `<b>${d.date}</b><br>${d.won} won · ${d.lost} lost<br>day total <span class="${cls(d.net)}">${rs(d.net, true)}</span>`, e.offsetX, e.offsetY); };
+  dc.onmouseleave = () => tip(dc);
+  sl.oninput = () => { stop(); viz.now = +sl.value; gantt(); };
+  pb.onclick = () => {
+    if (viz.raf) return stop();
+    if (viz.now >= 930) viz.now = 570;
+    pb.textContent = '❚❚ Pause';
+    let prev = performance.now();
+    const tick = (ts) => {                      // the whole session (09:30 to 15:30) plays in about 14 seconds
+      viz.now = Math.min(930, viz.now + ((ts - prev) / 1000) * 26); prev = ts; sl.value = viz.now; gantt();
+      viz.raf = viz.now >= 930 ? (stop(), null) : requestAnimationFrame(tick);
+    };
+    viz.raf = requestAnimationFrame(tick);
+  };
+  gc.onmousemove = (e) => {
+    const t = viz.rows.find((r) => Math.abs(r.y - e.offsetY) <= Math.max(2, r.h / 2 + 1) && e.offsetX >= r.x0 - 3 && e.offsetX <= r.x1 + 3)?.t;
+    tip(gc, t && `<b>${t.sym}</b> · ${t.side === 'BUY' ? 'Buy' : 'Sell'} · ${t.setup}<br>in ${t.time} at ${fmt(t.entry)} → out ${t.exit_time} at ${fmt(t.exit)}<br>${t.outcome} · <span class="${cls(t.pnl)}">${rs(t.pnl, true)}</span> · confidence ${t.conf}%`, e.offsetX, e.offsetY);
+  };
+  gc.onmouseleave = () => tip(gc);
+  drawDays(dc); gantt();
+}
+
+// 2. Trades per day: won above the line, lost below, so position (not only colour) says which is which.
+function dayAt(cv, e) { return viz.days[Math.floor((e.offsetX - cv._L) / cv._bw)] || null; }
+function drawDays(cv) {
+  const { ctx: g, w, h } = setup(cv);
+  const L = 34, top = 8, bot = 18, mid = top + (h - top - bot) / 2, n = viz.days.length, bw = (w - L - 4) / n;
+  cv._L = L; cv._bw = bw;
+  const max = Math.max(1, ...viz.days.map((d) => Math.max(d.won, d.lost))), sc = (mid - top) / max;
+  const G = css('--g'), R = css('--r'), TX3 = css('--tx3');
+  g.font = "500 10px 'JetBrains Mono'"; g.fillStyle = TX3;
+  g.fillText(String(max), 2, top + 8); g.fillText('0', 2, mid + 3); g.fillText(String(max), 2, h - bot);
+  viz.days.forEach((d, i) => {
+    const x = L + i * bw + 1, bwid = Math.max(1, bw - 2);
+    g.globalAlpha = d.date === viz.day ? 1 : 0.55;
+    g.fillStyle = G; g.fillRect(x, mid - 1 - d.won * sc, bwid, d.won * sc);
+    g.fillStyle = R; g.fillRect(x, mid + 1, bwid, d.lost * sc);
+    g.globalAlpha = 1;
+    if (d.date === viz.day) { g.strokeStyle = css('--tx'); g.lineWidth = 1; g.strokeRect(x - 1.5, top - 2, bwid + 3, h - top - bot + 4); }
+  });
+  g.strokeStyle = TX3; g.lineWidth = 1; g.beginPath(); g.moveTo(L, mid); g.lineTo(w - 4, mid); g.stroke();
+  g.fillStyle = TX3; g.fillText(viz.days[0].date, L, h - 4); const e = viz.days.at(-1).date; g.fillText(e, w - 4 - g.measureText(e).width, h - 4);
+}
+
+// 3. One day: each trade a line from entry to exit; the clock line sweeps and results appear as trades close.
+function drawGantt(cv, out) {
+  const d = viz.days.find((x) => x.date === viz.day); if (!d) return;
+  const l = [...d.l].sort((a, b) => a.time.localeCompare(b.time) || a.exit_time.localeCompare(b.exit_time));
+  const rowH = l.length > 160 ? 2.5 : l.length > 70 ? 4 : l.length > 30 ? 7 : 12, top = 24;
+  cv.style.height = `${Math.max(120, top + l.length * rowH + 10)}px`;
+  const { ctx: g, w, h } = setup(cv);
+  const L = 8, X = (m) => L + ((m - 570) / 360) * (w - L - 8);
+  const G = css('--g'), R = css('--r'), TX3 = css('--tx3'), LINE = css('--line'), AMB = css('--amber');
+  g.font = "500 10px 'JetBrains Mono'"; g.fillStyle = TX3; g.strokeStyle = LINE; g.lineWidth = 1;
+  for (let m = 600; m <= 900; m += 60) { g.fillText(hm(m), X(m) - 13, 11); g.beginPath(); g.moveTo(X(m), 16); g.lineTo(X(m), h); g.stroke(); }
+  let open = 0, won = 0, lost = 0, total = 0;
+  viz.rows = [];
+  l.forEach((t, i) => {
+    const a = min(t.time), b = min(t.exit_time), y = top + i * rowH + rowH / 2;
+    if (a > viz.now) return;                                   // not entered yet at the time shown
+    const closed = b <= viz.now, win = t.pnl > 0;
+    if (!closed) open++; else { total += t.pnl; if (win) won++; else lost++; }
+    const hgt = Math.max(1, (closed && !win ? 0.45 : 0.8) * Math.min(rowH, 8));
+    g.fillStyle = !closed ? TX3 : win ? G : R;
+    const x0 = X(a), x1 = Math.max(x0 + 2, X(closed ? b : viz.now));
+    g.fillRect(x0, y - hgt / 2, x1 - x0, hgt);
+    viz.rows.push({ t, y, h: hgt, x0, x1 });
+  });
+  g.fillStyle = AMB; g.fillRect(X(viz.now) - 0.5, 14, 1.5, h - 14);
+  out.querySelector('#vzDay').textContent = `${viz.day} · ${l.length} trades`;
+  out.querySelector('#vzClock').textContent = hm(viz.now);
+  out.querySelector('#vzStats').innerHTML = `${open} open · ${won} closed with a profit · ${lost} with a loss · running total <b class="${cls(total)}">${rs(total, true)}</b>`;
 }

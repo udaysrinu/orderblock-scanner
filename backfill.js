@@ -96,6 +96,7 @@ console.log(`${data.size} stocks, ${allDays.length} sessions to replay: ${dayStr
 
 const HEAD = 'time,sym,sector,price,chg,score,bias,side,rank,structure,vwap,rvol,zone_bot,zone_top,setup,plan_side,state,entry,stop,t1,t2,conf';
 const trades = [];
+const count = { instants: 0, scanned: 0, triggeredRows: 0 };   // how much work the loop did, for the page
 for (const day of allDays) {
   const lines = [HEAD], seen = new Set();
   for (let m = 560; m <= 930; m += 5) {            // 09:20 .. 15:30 IST, every finished 5m candle
@@ -109,6 +110,8 @@ for (const day of allDays) {
       const p = buildPlan(a, win, quote, null, T)?.plan;
       rows.push({ sym, sector, a, p, price: quote.price, end, d, dayEnd: w.dayEnd });
     }
+    if (rows.length) count.instants++;
+    count.scanned += rows.length;
     const rank = (list) => list.forEach((r, i) => { r.rank = i + 1; });
     rank(rows.filter((r) => r.a.score > 0).sort((x, y) => y.a.score - x.a.score));
     rank(rows.filter((r) => r.a.score < 0).sort((x, y) => x.a.score - y.a.score));
@@ -118,6 +121,7 @@ for (const day of allDays) {
         a.structure, r2(a.vwap), r2(a.rvol), r2(a.zone.bot), r2(a.zone.top),
         p?.setup ?? '', p?.side ?? '', p?.state ?? '', p?.entry ?? '', p?.stop ?? '', p?.t1 ?? '', p?.t2 ?? '', p?.conf ?? ''].join(','));
       // a trade = the first time a plan triggers (same filter the live tracker uses: confidence >= 50)
+      if (p?.state === 'TRIGGERED') count.triggeredRows++;
       if (!p || p.state !== 'TRIGGERED' || p.conf < 50 || seen.has(sym + p.setup)) continue;
       // With no live order block the engine builds the zone from the current price, so a pullback plan is
       // "triggered" by construction on every bar. That is not a setup; skip it.
@@ -136,6 +140,8 @@ fs.mkdirSync(path.join(ROOT, 'backtest'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'backtest', 'trades.csv'),
   ['date,time,sym,sector,setup,side,conf,score,rank,entry,stop,t1,t2,exit_time,exit,outcome,r,r_net,risk_pct,day_chg,rvol,breadth',
     ...trades.map((t) => [t.date, t.time, t.sym, t.sector, t.setup, t.side, t.conf, t.score, t.rank, r2(t.entry), t.stop, t.t1, t.t2, t.exitTime, r2(t.exit), t.outcome, r4(t.r), r4(t.net), r4((t.risk / t.entry) * 100), r2(t.chg), r2(t.rvol), t.breadth].join(','))].join('\n') + '\n');
+
+fs.writeFileSync(path.join(ROOT, 'backtest', 'summary.json'), JSON.stringify({ stocks: data.size, sessions: allDays.length, from: dayStr(allDays[0]), to: dayStr(allDays.at(-1)), ...count, trades: trades.length, costPct: COST * 100 }, null, 1) + '\n');
 
 // ---- scorecard
 const card = (label, list) => {

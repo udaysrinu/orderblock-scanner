@@ -1,0 +1,11 @@
+{
+ "stocks": 142,
+ "sessions": 56,
+ "from": "2026-09-11",
+ "to": "2026-12-04",
+ "instants": 4200,
+ "scanned": 594225,
+ "triggeredRows": 94996,
+ "trades": 14823,
+ "costPct": 0.1
+}
