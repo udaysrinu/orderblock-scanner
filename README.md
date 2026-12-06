@@ -157,7 +157,7 @@ node backtest.js     # pattern tables and a Rs 1,00,000 account simulation -> ba
 - A snapshot at time T uses only candles that had closed by T. Futures OI is not in the replay.
 - `exitRule()` in `backfill.js` decides how a triggered plan ends; change it to test your own exits.
 - Yahoo keeps 5-minute candles for 60 sessions; `backfill.js` merges each run into `data/history/`, so history grows if you run it regularly.
-- The result checked in (`backtest/report.txt`, 56 sessions to 4 Dec 2026): the plans lost money after costs in every grouping, and no filter found on the first half of the sessions made money on the second half.
+- The result checked in (`backtest/report.txt`, 56 sessions to 4 Dec 2026): the plans lost money after costs in every grouping, 10 of 56 days were positive, and 1 of the 20 best filters found on the first half of the sessions made money on the second half. Costs default to 0.10% per round trip; the result is very sensitive to that number, so set `--cost=` to your own.
 
 ## License
 

@@ -3,7 +3,9 @@
 //
 //   node backfill.js                 fetch/merge history, write snapshots + trades, print a scorecard
 //   node backfill.js --offline       use the stored history only
-//   node backfill.js --cost=0.05     round-trip cost as % of the entry price (default 0.05)
+//   node backfill.js --cost=0.10     round-trip cost as % of the entry price (default 0.10: brokerage, STT,
+//                                    exchange fees, GST and stamp duty come to about 0.08% on a Rs 1 lakh
+//                                    intraday trade, plus a little slippage)
 //   node backfill.js --stocks=10     first N stocks only (quick test)
 //
 // Files (data/ is git-ignored; backtest/ is kept in the repo):
@@ -27,8 +29,8 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const HIST = path.join(ROOT, 'data', 'history'), OUT = path.join(ROOT, 'data', 'snapshots');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] ?? d;
 const OFFLINE = process.argv.includes('--offline');
-const COST = Number(arg('cost', 0.05)) / 100;
-const IST = 19800;
+const COST = Number(arg('cost', 0.10)) / 100;
+const IST = 19800, BAR = 300;
 const hhmm = (t) => { const m = istMin(t); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const r2 = (n) => (n == null || Number.isNaN(n) ? '' : Math.round(n * 100) / 100);
 const r4 = (n) => Math.round(n * 1e4) / 1e4;
@@ -56,21 +58,23 @@ async function history(sym) {
 // you test your own ideas. `tr` = { side, entry, stop, t1, t2, risk }, `bars` = the 5m candles after the
 // trigger, same day. Returns { outcome, exit, t, r } with r in multiples of the risk (R).
 // Default = the tool's own rule: stop = -1R; at T1 book half and move the stop to entry; the rest
-// exits at T2, back at entry, or at 15:15. If one candle touches both stop and target, count the stop.
+// exits at T2, back at entry, or at the open of the first candle from 15:15. If one candle touches both
+// stop and target, count the stop. A candle that opens beyond the stop fills at its open, not at the stop.
+// `t` in the result is when the exit is known: the end of that candle (its start, for the square-off).
 export function exitRule(tr, bars) {
   const dir = tr.side === 'BUY' ? 1 : -1;
   const R = (px) => ((px - tr.entry) * dir) / tr.risk;
   const done = (outcome, exit, t) => ({ outcome, exit, t, r: half ? R(tr.t1) / 2 + R(exit) / 2 : R(exit) });
   let stop = tr.stop, half = false, last = null;
   for (const b of bars) {
+    if (istMin(b.t) >= 915) return done(half ? 'T1 then squared off' : 'SQUARED OFF', b.o, b.t);
     last = b;
     const worst = dir > 0 ? b.l : b.h, best = dir > 0 ? b.h : b.l;
-    if ((worst - stop) * dir <= 0) return done(half ? 'T1 then breakeven' : 'STOP', stop, b.t);
+    if ((worst - stop) * dir <= 0) return done(half ? 'T1 then breakeven' : 'STOP', (b.o - stop) * dir < 0 ? b.o : stop, b.t + BAR);
     if (!half && (best - tr.t1) * dir >= 0) { half = true; stop = tr.entry; }
-    if (half && (best - tr.t2) * dir >= 0) return done('T2', tr.t2, b.t);
-    if (istMin(b.t) >= 915) return done(half ? 'T1 then squared off' : 'SQUARED OFF', b.c, b.t);
+    if (half && (best - tr.t2) * dir >= 0) return done('T2', tr.t2, b.t + BAR);
   }
-  return last ? done(half ? 'T1 then squared off' : 'SQUARED OFF', last.c, last.t) : null;
+  return last ? done(half ? 'T1 then squared off' : 'SQUARED OFF', last.c, last.t + BAR) : null;
 }
 
 // ---- replay
@@ -115,6 +119,9 @@ for (const day of allDays) {
         p?.setup ?? '', p?.side ?? '', p?.state ?? '', p?.entry ?? '', p?.stop ?? '', p?.t1 ?? '', p?.t2 ?? '', p?.conf ?? ''].join(','));
       // a trade = the first time a plan triggers (same filter the live tracker uses: confidence >= 50)
       if (!p || p.state !== 'TRIGGERED' || p.conf < 50 || seen.has(sym + p.setup)) continue;
+      // With no live order block the engine builds the zone from the current price, so a pullback plan is
+      // "triggered" by construction on every bar. That is not a setup; skip it.
+      if (p.kind === 'pullback' && p.entry === r2(price)) continue;
       seen.add(sym + p.setup);
       const tr = { date: dayStr(day), time: hhmm(T), sym, sector, setup: p.setup, side: p.side, conf: p.conf, score: a.score, rank: rk ?? '',
         entry: price, stop: p.stop, t1: p.t1, t2: p.t2, risk: Math.abs(price - p.stop) || p.riskPerShare,

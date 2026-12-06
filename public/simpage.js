@@ -29,7 +29,7 @@ export async function renderSim(el) {
       <label>Amount (₹)<input name="capital" type="number" min="1000" step="1000" value="${v('capital', 100000)}"></label>
       <label>Risk per trade (% of balance)<input name="riskPct" type="number" min="0.1" max="10" step="0.1" value="${v('riskPct', 1)}"></label>
       <label>Leverage<select name="leverage">${[1, 2, 3, 4, 5].map((x) => `<option ${x == v('leverage', 5) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-      <label>Cost per round trip (% of trade value)<input name="costPct" type="number" min="0" max="1" step="0.01" value="${v('costPct', 0.05)}"></label>
+      <label>Cost per round trip (% of trade value)<input name="costPct" type="number" min="0" max="1" step="0.01" value="${v('costPct', 0.1)}"></label>
       <label>From<input name="from" type="date" min="${days[0]}" max="${days.at(-1)}" value="${v('from', days[0])}"></label>
       <label>To<input name="to" type="date" min="${days[0]}" max="${days.at(-1)}" value="${v('to', days.at(-1))}"></label>
       <label>Minimum confidence<select name="minConf">${[50, 67, 83].map((x) => `<option value="${x}" ${x == v('minConf', 50) ? 'selected' : ''}>${x}% and above</option>`).join('')}</select></label>
@@ -52,7 +52,7 @@ function run(el) {
   for (const k of acct) form[k].disabled = false;            // disabled fields are left out of FormData
   const fd = new FormData(form);
   const g = (k) => fd.get(k), n = (k) => Number(fd.get(k));
-  const f = { mode: g('mode'), capital: n('capital') || 100000, riskPct: n('riskPct') || 1, leverage: n('leverage') || 1, costPct: n('costPct'),
+  const f = { mode: g('mode'), capital: n('capital') || 100000, riskPct: n('riskPct') || 1, leverage: n('leverage') || 1, costPct: g('costPct') === '' ? null : n('costPct'),
     from: g('from'), to: g('to'), minConf: n('minConf'), side: g('side') || null, timeFrom: g('timeFrom'), timeTo: g('timeTo'),
     minStop: n('minStop'), market: g('market') || null, maxOpen: g('maxOpen') ? n('maxOpen') : '', setups: fd.getAll('setup') };
   localStorage.setItem('sim.form', JSON.stringify(f));
@@ -73,7 +73,7 @@ function run(el) {
       : `<b class="${cls(m.net)}">${m.net >= 0 ? 'Made' : 'Lost'} ${rs(Math.abs(m.net))} (${m.netPct.toFixed(1)}%)</b> over ${m.days} sessions and ${m.trades.toLocaleString('en-IN')} trades.`}
       Before costs the trades ${m.gross >= 0 ? 'made' : 'lost'} ${rs(Math.abs(m.gross))}; costs took ${rs(m.costs)}.
       ${m.trades < 100 ? '<br><span class="warn">Fewer than 100 trades: too few to trust the result.</span>' : ''}
-      <br><small class="muted">Past sessions only. Rules chosen after looking at the results usually stop working on new days: in the stored test, none of the 20 best filters from the first half of the sessions made money in the second half.</small></div>
+      <br><small class="muted">Past sessions only. Rules chosen after looking at the results usually stop working on new days: in the stored test, 1 of the 20 best filters from the first half of the sessions still made money in the second half (backtest/report.txt).</small></div>
     <div class="score-row sim-tiles">
       ${each ? tile('Total over all trades', rs(m.net, true), `${rs(m.expectancy, true)} a trade on average`, cls(m.net))
         : tile('Net profit', rs(m.net, true), `${rs(res.capital)} became ${rs(res.final)}`, cls(m.net))}

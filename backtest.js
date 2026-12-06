@@ -27,7 +27,7 @@ const bucket = (v, edges, labels) => labels[edges.findIndex((e) => v >= e)];
 const F = {
   'Confidence (the tool\'s own % score)': [(t) => `${t.conf}%`, ['83%', '67%', '50%']],
   'Conviction score (absolute)': [(t) => bucket(Math.abs(t.score), [75, 50, 25, 0], ['75-100', '50-74', '25-49', 'under 25']), ['75-100', '50-74', '25-49', 'under 25']],
-  'Rank on the board': [(t) => bucket(-t.rank, [-3, -10, -24, -1e9], ['top 3', '4-10', '11-24', '25 and lower']), ['top 3', '4-10', '11-24', '25 and lower']],
+  'Rank on the board': [(t) => (t.rank ? bucket(-t.rank, [-3, -10, -24, -1e9], ['top 3', '4-10', '11-24', '25 and lower']) : 'unranked'), ['top 3', '4-10', '11-24', '25 and lower', 'unranked']],
   'Setup': [(t) => t.setup, null],
   'Entry time': [(t) => (t.time < '10:00' ? '09:30-10:00' : t.time < '11:00' ? '10:00-11:00' : t.time < '12:30' ? '11:00-12:30' : '12:30-14:30'), ['09:30-10:00', '10:00-11:00', '11:00-12:30', '12:30-14:30']],
   'Stop distance (% of price)': [(t) => bucket(t.risk_pct, [0.4, 0.25, 0.15, 0], ['0.40%+', '0.25-0.39%', '0.15-0.24%', 'under 0.15%']), ['0.40%+', '0.25-0.39%', '0.15-0.24%', 'under 0.15%']],
@@ -92,9 +92,11 @@ for (const [lo, hi, l] of [[75, 101, 'conviction 75-100'], [50, 75, 'conviction 
 { const m = metrics(simulateEach(T, { amount: CAPITAL })); say(`  Busiest moment: ${m.peakOpen} trades open at once, which would need ${inr(m.peakOpen * CAPITAL)}. Losing days: ${m.losingDays} of ${m.days}.`); }
 
 say(); say(`Account: ${inr(CAPITAL)}, ${(RISK * 100).toFixed(1)}% of the balance risked per trade, up to ${LEV}x intraday leverage, costs included`);
+say('  (One position uses most of the margin, so the account takes only a few percent of the plans. Which ones it');
+say('   happens to take changes the result a lot: read these lines as one sample each, not as the answer.)');
 account('every triggered plan, best confidence first', T);
 account('only 83% confidence', T.filter((t) => t.conf === 83));
-account('only board rank 1-3', T.filter((t) => t.rank <= 3));
+account('only board rank 1-3', T.filter((t) => t.rank && t.rank <= 3));
 if (scored[0]) account(`best first-half filter, traded on the 2nd half only`, B.filter(scored[0].f));
 
 fs.writeFileSync(path.join(ROOT, 'backtest', 'report.txt'), out.join('\n') + '\n');

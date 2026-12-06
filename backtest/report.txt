@@ -1,89 +1,92 @@
-OrderUnlock plans replayed: 15259 triggered trades, 56 sessions, 2026-09-11 to 2026-12-04
+OrderUnlock plans replayed: 14823 triggered trades, 56 sessions, 2026-09-11 to 2026-12-04
 Exit rule: stop = -1R; half off at target 1 and stop to entry; rest at target 2, entry, or 15:15.
 
-  ALL TRADES                15259 trades   47% win  before costs   0.07R  after costs  -0.09R =    -Rs 93 a trade
+  ALL TRADES                14823 trades   48% win  before costs   0.06R  after costs  -0.25R =   -Rs 251 a trade
 
 Confidence (the tool's own % score)
-  83%                        2606 trades   50% win  before costs   0.10R  after costs  -0.03R =    -Rs 32 a trade
-  67%                        6052 trades   48% win  before costs   0.08R  after costs  -0.09R =    -Rs 88 a trade
-  50%                        6601 trades   46% win  before costs   0.04R  after costs  -0.12R =   -Rs 122 a trade
+  83%                        2625 trades   49% win  before costs   0.09R  after costs  -0.16R =   -Rs 164 a trade
+  67%                        6015 trades   48% win  before costs   0.08R  after costs  -0.26R =   -Rs 257 a trade
+  50%                        6183 trades   47% win  before costs   0.04R  after costs  -0.28R =   -Rs 282 a trade
 
 Conviction score (absolute)
-  75-100                     1518 trades   49% win  before costs   0.11R  after costs  -0.02R =    -Rs 22 a trade
-  50-74                      7265 trades   48% win  before costs   0.08R  after costs  -0.09R =    -Rs 90 a trade
-  25-49                      5328 trades   47% win  before costs   0.05R  after costs  -0.11R =   -Rs 113 a trade
-  under 25                   1148 trades   45% win  before costs   0.05R  after costs  -0.11R =   -Rs 112 a trade
+  75-100                     1531 trades   49% win  before costs   0.11R  after costs  -0.15R =   -Rs 150 a trade
+  50-74                      7210 trades   48% win  before costs   0.07R  after costs  -0.26R =   -Rs 259 a trade
+  25-49                      5168 trades   47% win  before costs   0.05R  after costs  -0.27R =   -Rs 266 a trade
+  under 25                    914 trades   46% win  before costs   0.04R  after costs  -0.27R =   -Rs 268 a trade
 
 Rank on the board
-  top 3                       725 trades   44% win  before costs  -0.01R  after costs  -0.14R =   -Rs 138 a trade
-  4-10                       1865 trades   47% win  before costs   0.04R  after costs  -0.11R =   -Rs 106 a trade
-  11-24                      3619 trades   47% win  before costs   0.06R  after costs  -0.10R =   -Rs 105 a trade
-  25 and lower               9050 trades   48% win  before costs   0.08R  after costs  -0.08R =    -Rs 82 a trade
+  top 3                       717 trades   44% win  before costs   0.00R  after costs  -0.25R =   -Rs 248 a trade
+  4-10                       1853 trades   47% win  before costs   0.04R  after costs  -0.25R =   -Rs 250 a trade
+  11-24                      3553 trades   47% win  before costs   0.05R  after costs  -0.27R =   -Rs 267 a trade
+  25 and lower               8687 trades   48% win  before costs   0.08R  after costs  -0.24R =   -Rs 245 a trade
+  unranked                     13 trades   46% win  before costs   0.06R  after costs  -0.30R =   -Rs 295 a trade
 
 Setup
-  OB PULLBACK LONG           2563 trades   42% win  before costs   0.02R  after costs  -0.17R =   -Rs 173 a trade
-  OB PULLBACK SHORT          2658 trades   46% win  before costs   0.12R  after costs  -0.09R =    -Rs 86 a trade
-  ORB LONG                   2963 trades   53% win  before costs   0.06R  after costs  -0.07R =    -Rs 73 a trade
-  ORB SHORT                  3135 trades   53% win  before costs   0.09R  after costs  -0.06R =    -Rs 59 a trade
-  VWAP PULLBACK LONG         2161 trades   44% win  before costs   0.07R  after costs  -0.07R =    -Rs 68 a trade
-  VWAP PULLBACK SHORT        1779 trades   42% win  before costs   0.02R  after costs  -0.11R =   -Rs 111 a trade
+  OB PULLBACK LONG           2337 trades   43% win  before costs   0.02R  after costs  -0.36R =   -Rs 362 a trade
+  OB PULLBACK SHORT          2476 trades   47% win  before costs   0.13R  after costs  -0.29R =   -Rs 288 a trade
+  ORB LONG                   2963 trades   53% win  before costs   0.06R  after costs  -0.21R =   -Rs 213 a trade
+  ORB SHORT                  3135 trades   53% win  before costs   0.08R  after costs  -0.21R =   -Rs 208 a trade
+  VWAP PULLBACK LONG         2145 trades   44% win  before costs   0.06R  after costs  -0.21R =   -Rs 207 a trade
+  VWAP PULLBACK SHORT        1767 trades   42% win  before costs   0.02R  after costs  -0.24R =   -Rs 244 a trade
 
 Entry time
-  09:30-10:00                5583 trades   47% win  before costs   0.06R  after costs  -0.06R =    -Rs 64 a trade
-  10:00-11:00                3497 trades   48% win  before costs   0.05R  after costs  -0.08R =    -Rs 85 a trade
-  11:00-12:30                3156 trades   49% win  before costs   0.12R  after costs  -0.06R =    -Rs 64 a trade
-  12:30-14:30                3023 trades   47% win  before costs   0.04R  after costs  -0.19R =   -Rs 186 a trade
+  09:30-10:00                5339 trades   47% win  before costs   0.07R  after costs  -0.19R =   -Rs 188 a trade
+  10:00-11:00                3389 trades   48% win  before costs   0.04R  after costs  -0.22R =   -Rs 221 a trade
+  11:00-12:30                3082 trades   49% win  before costs   0.12R  after costs  -0.24R =   -Rs 244 a trade
+  12:30-14:30                3013 trades   47% win  before costs   0.04R  after costs  -0.40R =   -Rs 403 a trade
 
 Stop distance (% of price)
-  0.40%+                     6425 trades   49% win  before costs   0.05R  after costs  -0.04R =    -Rs 39 a trade
-  0.25-0.39%                 5275 trades   47% win  before costs   0.08R  after costs  -0.08R =    -Rs 78 a trade
-  0.15-0.24%                 2808 trades   46% win  before costs   0.08R  after costs  -0.17R =   -Rs 169 a trade
-  under 0.15%                 751 trades   43% win  before costs   0.06R  after costs  -0.38R =   -Rs 378 a trade
+  0.40%+                     6370 trades   49% win  before costs   0.06R  after costs  -0.13R =   -Rs 128 a trade
+  0.25-0.39%                 5143 trades   47% win  before costs   0.07R  after costs  -0.25R =   -Rs 246 a trade
+  0.15-0.24%                 2640 trades   46% win  before costs   0.08R  after costs  -0.42R =   -Rs 422 a trade
+  under 0.15%                 670 trades   44% win  before costs   0.09R  after costs  -0.78R =   -Rs 777 a trade
 
 Trade vs the stock's own day
-  against the day's move     1128 trades   48% win  before costs   0.06R  after costs  -0.11R =   -Rs 114 a trade
-  with the day's move       14131 trades   47% win  before costs   0.07R  after costs  -0.09R =    -Rs 91 a trade
+  against the day's move     1042 trades   49% win  before costs   0.06R  after costs  -0.28R =   -Rs 279 a trade
+  with the day's move       13781 trades   48% win  before costs   0.07R  after costs  -0.25R =   -Rs 249 a trade
 
 Trade vs the market (share of stocks up)
-  with the market            8762 trades   48% win  before costs   0.09R  after costs  -0.06R =    -Rs 63 a trade
-  mixed market               3238 trades   48% win  before costs   0.06R  after costs  -0.11R =   -Rs 109 a trade
-  against the market         3259 trades   46% win  before costs   0.00R  after costs  -0.16R =   -Rs 158 a trade
+  with the market            8566 trades   48% win  before costs   0.09R  after costs  -0.22R =   -Rs 221 a trade
+  mixed market               3126 trades   48% win  before costs   0.05R  after costs  -0.27R =   -Rs 274 a trade
+  against the market         3131 trades   46% win  before costs   0.00R  after costs  -0.31R =   -Rs 310 a trade
 
 Volume vs normal
-  2x+                        2050 trades   47% win  before costs   0.08R  after costs  -0.03R =    -Rs 31 a trade
-  1.2-2x                     3785 trades   47% win  before costs   0.08R  after costs  -0.07R =    -Rs 68 a trade
-  0.8-1.2x                   3377 trades   47% win  before costs   0.06R  after costs  -0.11R =   -Rs 110 a trade
-  under 0.8x                 6047 trades   48% win  before costs   0.06R  after costs  -0.12R =   -Rs 120 a trade
+  2x+                        1951 trades   47% win  before costs   0.10R  after costs  -0.13R =   -Rs 129 a trade
+  1.2-2x                     3630 trades   47% win  before costs   0.07R  after costs  -0.23R =   -Rs 226 a trade
+  0.8-1.2x                   3329 trades   48% win  before costs   0.05R  after costs  -0.28R =   -Rs 276 a trade
+  under 0.8x                 5913 trades   48% win  before costs   0.06R  after costs  -0.29R =   -Rs 292 a trade
 
 Best filters found on the first 28 sessions, then checked on the last 28 (after costs, R per trade)
-  found   0.20R on  181  ->  later  -0.27R on  123   Confidence = 83%  AND  Setup = OB PULLBACK SHORT
-  found   0.19R on  777  ->  later  -0.06R on  771   Entry time = 11:00-12:30  AND  Trade vs the market = with the market
-  found   0.18R on  180  ->  later  -0.03R on  152   Setup = VWAP PULLBACK SHORT  AND  Entry time = 10:00-11:00
-  found   0.16R on  350  ->  later  -0.08R on  323   Setup = ORB SHORT  AND  Entry time = 11:00-12:30
-  found   0.16R on  433  ->  later  -0.14R on  401   Setup = OB PULLBACK SHORT  AND  Entry time = 11:00-12:30
-  found   0.14R on  190  ->  later  -0.23R on  207   Rank on the board = 11-24  AND  Setup = VWAP PULLBACK SHORT
-  found   0.13R on  184  ->  later  -0.29R on  108   Conviction score = 75-100  AND  Setup = OB PULLBACK SHORT
-  found   0.12R on 1077  ->  later  -0.23R on  706   Setup = ORB SHORT  AND  Trade vs the market = with the market
-  Of the 20 best filters on the first half, 0 still made money on the second half.
+  found   0.04R on  182  ->  later  -0.12R on  152   Setup = VWAP PULLBACK SHORT  AND  Entry time = 10:00-11:00
+  found   0.03R on  327  ->  later  -0.29R on  299   Setup = OB PULLBACK SHORT  AND  Stop distance = 0.40%+
+  found   0.01R on  426  ->  later  -0.13R on  467   Entry time = 11:00-12:30  AND  Stop distance = 0.40%+
+  found   0.00R on  350  ->  later  -0.23R on  323   Setup = ORB SHORT  AND  Entry time = 11:00-12:30
+  found  -0.00R on  686  ->  later  -0.20R on  691   Setup = ORB SHORT  AND  Stop distance = 0.40%+
+  found  -0.01R on  767  ->  later  -0.24R on  750   Entry time = 11:00-12:30  AND  Trade vs the market = with the market
+  found  -0.02R on  192  ->  later  -0.36R on  203   Rank on the board = 11-24  AND  Setup = VWAP PULLBACK SHORT
+  found  -0.03R on  178  ->  later  -0.39R on  122   Confidence = 83%  AND  Setup = OB PULLBACK SHORT
+  Of the 20 best filters on the first half, 1 still made money on the second half.
 Worst filters (the same way):
-  found  -0.46R on  228  ->  later  -0.34R on  157   Stop distance = under 0.15%  AND  Trade vs the market = with the market
-  found  -0.48R on  233  ->  later  -0.23R on  189   Conviction score = 50-74  AND  Stop distance = under 0.15%
-  found  -0.49R on  357  ->  later  -0.12R on  275   Setup = OB PULLBACK LONG  AND  Trade vs the market = against the market
-  found  -0.52R on  202  ->  later  -0.27R on  164   Confidence = 67%  AND  Stop distance = under 0.15%
+  found  -0.89R on  242  ->  later  -0.68R on  171   Rank on the board = 25 and lower  AND  Stop distance = under 0.15%
+  found  -0.90R on  196  ->  later  -0.58R on  148   Confidence = 67%  AND  Stop distance = under 0.15%
+  found  -0.92R on  169  ->  later  -0.82R on  101   Confidence = 50%  AND  Stop distance = under 0.15%
+  found  -0.93R on  214  ->  later  -0.73R on  140   Stop distance = under 0.15%  AND  Trade vs the market = with the market
 
 Rs 1,00,000 on every trade, each on its own (every trade taken, no leverage), strongest recommendation first
-  ALL TRADES                15259 trades   47% won  total  -Rs 3,79,355  =   -Rs 25 a trade  (before costs   Rs 25, costs Rs 50)  best Rs 4,299  worst -Rs 2,544
-  confidence 83%             2606 trades   49% won  total    -Rs 21,548  =    -Rs 8 a trade  (before costs   Rs 42, costs Rs 50)  best Rs 3,361  worst -Rs 2,160
-  confidence 67%             6052 trades   48% won  total  -Rs 1,36,795  =   -Rs 23 a trade  (before costs   Rs 27, costs Rs 50)  best Rs 4,299  worst -Rs 2,544
-  confidence 50%             6601 trades   46% won  total  -Rs 2,21,012  =   -Rs 33 a trade  (before costs   Rs 17, costs Rs 50)  best Rs 2,933  worst -Rs 1,787
-  conviction 75-100          1518 trades   49% won  total      Rs 4,183  =     Rs 3 a trade  (before costs   Rs 53, costs Rs 50)  best Rs 2,958  worst -Rs 2,160
-  conviction 50-74           7265 trades   48% won  total  -Rs 1,81,633  =   -Rs 25 a trade  (before costs   Rs 25, costs Rs 50)  best Rs 4,299  worst -Rs 2,544
-  conviction 25-49           5328 trades   46% won  total  -Rs 1,75,075  =   -Rs 33 a trade  (before costs   Rs 17, costs Rs 50)  best Rs 3,426  worst -Rs 1,787
-  conviction under 25        1148 trades   44% won  total    -Rs 26,830  =   -Rs 23 a trade  (before costs   Rs 27, costs Rs 50)  best Rs 1,845  worst -Rs 1,580
-  Busiest moment: 121 trades open at once, which would need Rs 1,21,00,000. Losing days: 37 of 56.
+  ALL TRADES                14823 trades   45% won  total -Rs 11,16,539  =   -Rs 75 a trade  (before costs   Rs 25, costs Rs 100)  best Rs 4,249  worst -Rs 2,594
+  confidence 83%             2625 trades   47% won  total  -Rs 1,56,730  =   -Rs 60 a trade  (before costs   Rs 40, costs Rs 100)  best Rs 3,311  worst -Rs 2,210
+  confidence 67%             6015 trades   45% won  total  -Rs 4,46,088  =   -Rs 74 a trade  (before costs   Rs 26, costs Rs 100)  best Rs 4,249  worst -Rs 2,594
+  confidence 50%             6183 trades   44% won  total  -Rs 5,13,721  =   -Rs 83 a trade  (before costs   Rs 17, costs Rs 100)  best Rs 2,813  worst -Rs 1,837
+  conviction 75-100          1531 trades   48% won  total    -Rs 68,579  =   -Rs 45 a trade  (before costs   Rs 55, costs Rs 100)  best Rs 3,118  worst -Rs 2,210
+  conviction 50-74           7210 trades   45% won  total  -Rs 5,59,249  =   -Rs 78 a trade  (before costs   Rs 22, costs Rs 100)  best Rs 4,249  worst -Rs 2,594
+  conviction 25-49           5168 trades   44% won  total  -Rs 4,15,388  =   -Rs 80 a trade  (before costs   Rs 20, costs Rs 100)  best Rs 3,376  worst -Rs 1,837
+  conviction under 25         914 trades   43% won  total    -Rs 73,323  =   -Rs 80 a trade  (before costs   Rs 20, costs Rs 100)  best Rs 1,743  worst -Rs 1,552
+  Busiest moment: 124 trades open at once, which would need Rs 1,24,00,000. Losing days: 46 of 56.
 
 Account: Rs 1,00,000, 1.0% of the balance risked per trade, up to 5x intraday leverage, costs included
-  every triggered plan, best confidence first      543 trades taken, 50% won  Rs 1,00,000 ->    Rs 85,329  (-15%)  worst fall 28%  worst day -Rs 8,928  best day Rs 8,957
-  only 83% confidence                              491 trades taken, 51% won  Rs 1,00,000 ->    Rs 82,356  (-18%)  worst fall 29%  worst day -Rs 11,036  best day Rs 6,916
-  only board rank 1-3                              404 trades taken, 43% won  Rs 1,00,000 ->    Rs 54,490  (-46%)  worst fall 46%  worst day -Rs 6,621  best day Rs 4,057
-  best first-half filter, traded on the 2nd half only    76 trades taken, 37% won  Rs 1,00,000 ->    Rs 82,833  (-17%)  worst fall 17%  worst day -Rs 2,935  best day Rs 2,573
+  (One position uses most of the margin, so the account takes only a few percent of the plans. Which ones it
+   happens to take changes the result a lot: read these lines as one sample each, not as the answer.)
+  every triggered plan, best confidence first      520 trades taken, 51% won  Rs 1,00,000 ->    Rs 60,805  (-39%)  worst fall 39%  worst day -Rs 8,089  best day Rs 4,568
+  only 83% confidence                              451 trades taken, 50% won  Rs 1,00,000 ->    Rs 59,910  (-40%)  worst fall 40%  worst day -Rs 6,109  best day Rs 5,556
+  only board rank 1-3                              367 trades taken, 45% won  Rs 1,00,000 ->    Rs 52,200  (-48%)  worst fall 48%  worst day -Rs 6,752  best day Rs 3,662
+  best first-half filter, traded on the 2nd half only    57 trades taken, 39% won  Rs 1,00,000 ->    Rs 83,807  (-16%)  worst fall 18%  worst day -Rs 3,561  best day Rs 3,892
