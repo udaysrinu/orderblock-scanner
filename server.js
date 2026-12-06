@@ -127,6 +127,9 @@ function explain(sym, at) {
 }
 
 // ---- http ---------------------------------------------------------------
+// A malformed %-escape makes decodeURIComponent throw, which would take the whole server down.
+// Decode safely and accept only symbols from the stock list; anything else becomes '' (a 404 below).
+const dec = (raw) => { try { const v = decodeURIComponent(raw); return v === '' || sectorOf.has(v) ? v : '\u0000'; } catch { return '\u0000'; } };
 const clients = new Set();
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
@@ -153,7 +156,7 @@ const server = http.createServer((req, res) => {
   const bt = { '/api/trades': ['trades.csv', 'text/csv'], '/api/backtest': ['summary.json', 'application/json'] }[url.pathname];
   if (bt) return fs.readFile(path.join(ROOT, 'backtest', bt[0]), (err, buf) => { res.writeHead(err ? 404 : 200, { 'Content-Type': bt[1], 'Cache-Control': 'no-store' }); res.end(err ? '' : buf); });
   if (url.pathname.startsWith('/api/explain')) {
-    const x = explain(decodeURIComponent(url.pathname.slice(13)) || null, at);
+    const x = explain(dec(url.pathname.slice(13)) || null, at);
     if (!x) { res.writeHead(404); return res.end('{}'); }
     return json(res, x);
   }
@@ -193,7 +196,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/auth/upstox/logout') { oi.logout(); res.writeHead(302, { Location: '/' }); return res.end(); }
   if (url.pathname === '/api/flow') return json(res, rp ? rp.flow : flowPayload());
   if (url.pathname.startsWith('/api/stock/')) {
-    const sym = decodeURIComponent(url.pathname.slice(11));
+    const sym = dec(url.pathname.slice(11));
     if (rp) {
       const w = rp.wins.get(sym), a = rp.analysis.get(sym);
       if (!w) { res.writeHead(404); return res.end('{}'); }
