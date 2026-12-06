@@ -31,6 +31,7 @@ const COST = Number(arg('cost', 0.05)) / 100;
 const IST = 19800;
 const hhmm = (t) => { const m = istMin(t); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const r2 = (n) => (n == null || Number.isNaN(n) ? '' : Math.round(n * 100) / 100);
+const r4 = (n) => Math.round(n * 1e4) / 1e4;
 
 // ---- history: fetch 60 sessions of 5m candles and merge with what is already stored
 async function history(sym) {
@@ -127,7 +128,7 @@ for (const day of allDays) {
 fs.mkdirSync(path.join(ROOT, 'backtest'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'backtest', 'trades.csv'),
   ['date,time,sym,sector,setup,side,conf,score,rank,entry,stop,t1,t2,exit_time,exit,outcome,r,r_net,risk_pct,day_chg,rvol,breadth',
-    ...trades.map((t) => [t.date, t.time, t.sym, t.sector, t.setup, t.side, t.conf, t.score, t.rank, r2(t.entry), t.stop, t.t1, t.t2, t.exitTime, r2(t.exit), t.outcome, r2(t.r), r2(t.net), Math.round((t.risk / t.entry) * 1e4) / 100, r2(t.chg), r2(t.rvol), t.breadth].join(','))].join('\n') + '\n');
+    ...trades.map((t) => [t.date, t.time, t.sym, t.sector, t.setup, t.side, t.conf, t.score, t.rank, r2(t.entry), t.stop, t.t1, t.t2, t.exitTime, r2(t.exit), t.outcome, r4(t.r), r4(t.net), r4((t.risk / t.entry) * 100), r2(t.chg), r2(t.rvol), t.breadth].join(','))].join('\n') + '\n');
 
 // ---- scorecard
 const card = (label, list) => {

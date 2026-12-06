@@ -372,3 +372,22 @@ body.replaying .brand .live, body.replaying .nav-item .live-dot, body.replaying 
 #rpPlay { width: 24px; padding: 4px 0; color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, transparent); }
 /* while replaying, the top bar stays above an open stock sheet so the slider still works */
 body.replaying .topbar { z-index: 52; }
+
+/* simulation page */
+.sim-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 14px; }
+.sim-form label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--tx2); }
+.sim-form input, .sim-form select { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; color: var(--tx); font: 600 13px var(--mono); color-scheme: dark; }
+[data-theme=light] .sim-form input, [data-theme=light] .sim-form select { color-scheme: light; }
+.sim-form fieldset { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.sim-form legend { font-size: 11px; font-weight: 600; color: var(--tx2); padding: 0 6px; }
+.sim-form .ck { flex-direction: row; align-items: center; gap: 6px; font-weight: 600; color: var(--tx); }
+.sim-form .ck input { padding: 0; accent-color: var(--amber); }
+.sim-verdict { font-size: 15px; line-height: 1.6; } .sim-verdict b { font-size: 20px; } .sim-verdict .warn { color: var(--amber); font-weight: 700; }
+.sim-tiles { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 12px; } .sim-tiles .card { margin: 0; }
+.sim-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; } .sim-3 .card { margin-bottom: 12px; }
+.sim-scroll { max-height: 420px; overflow: auto; }
+.sim table.sig { width: 100%; border-collapse: collapse; font-size: 12px; } .sim table.sig th, .sim table.sig td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.sim table.sig th { color: var(--tx3); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; position: sticky; top: 0; background: var(--panel); }
+.sim-btn { float: right; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line2); color: var(--tx2); }
+.subpage.sim { max-width: 1320px; }
+.sim-3 .card { overflow-x: auto; }

@@ -10,15 +10,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseTrades, simulate, metrics } from './public/sim.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => Number((process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] ?? d);
 const CAPITAL = arg('capital', 100000), RISK = arg('risk', 1) / 100, LEV = arg('leverage', 5);
 
-const [head, ...rows] = fs.readFileSync(path.join(ROOT, 'backtest', 'trades.csv'), 'utf8').trim().split('\n');
-const cols = head.split(',');
-const NUM = new Set(['conf', 'score', 'rank', 'entry', 'stop', 't1', 't2', 'exit', 'r', 'r_net', 'risk_pct', 'day_chg', 'rvol', 'breadth']);
-const T = rows.map((l) => Object.fromEntries(l.split(',').map((v, i) => [cols[i], NUM.has(cols[i]) ? Number(v) : v])));
+const T = parseTrades(fs.readFileSync(path.join(ROOT, 'backtest', 'trades.csv'), 'utf8'));
 const out = [];
 const say = (s = '') => { console.log(s); out.push(s); };
 const inr = (n) => `${n < 0 ? '-' : ''}Rs ${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
@@ -75,28 +73,11 @@ say(`  Of the 20 best filters on the first half, ${held} still made money on the
 say('Worst filters (the same way):');
 for (const c of scored.slice(-4)) say(`  found ${c.a.net.toFixed(2).padStart(6)}R on ${String(c.a.n).padStart(4)}  ->  later ${c.b.net.toFixed(2).padStart(6)}R on ${String(c.b.n).padStart(4)}   ${c.label}`);
 
-// ---- Rs 1 lakh account. Each trade risks RISK of the current balance; the position may not need more
-// margin than is free (LEV x the balance in total). When several plans trigger at the same instant,
-// the highest confidence goes first, then the highest conviction. Positions free their margin on exit.
+// ---- Rs 1 lakh account: the rules are in public/sim.js (the Simulation page runs the same code)
 function account(label, list) {
-  let eq = CAPITAL, peak = CAPITAL, dd = 0, taken = 0, wins = 0, worstDay = 0, bestDay = 0;
-  const order = [...list].sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time) || y.conf - x.conf || Math.abs(y.score) - Math.abs(x.score));
-  let open = [], day = null, dayStart = eq;
-  const close = (until) => { open = open.filter((p) => { if (p.exit > until) return true; eq += p.pnl; return false; }); };
-  const endDay = () => { close('99'); const d = eq - dayStart; worstDay = Math.min(worstDay, d); bestDay = Math.max(bestDay, d); peak = Math.max(peak, eq); dd = Math.max(dd, (peak - eq) / peak); };
-  for (const t of order) {
-    if (t.date !== day) { if (day) endDay(); day = t.date; dayStart = eq; }
-    close(t.time);
-    const riskPerShare = (t.risk_pct / 100) * t.entry;
-    const free = eq * LEV - open.reduce((s, p) => s + p.value, 0);
-    const qty = Math.floor(Math.min((eq * RISK) / riskPerShare, free / t.entry));
-    if (qty < 1 || eq <= 0) continue;
-    const pnl = qty * riskPerShare * t.r_net;
-    open.push({ exit: t.exit_time, value: qty * t.entry, pnl }); taken++; if (pnl > 0) wins++;
-  }
-  endDay();
-  say(`  ${label.padEnd(46)} ${String(taken).padStart(5)} trades taken, ${String(taken ? Math.round((wins / taken) * 100) : 0).padStart(2)}% won  ` +
-    `${inr(CAPITAL)} -> ${inr(eq).padStart(12)}  (${((eq / CAPITAL - 1) * 100).toFixed(0)}%)  worst fall ${(dd * 100).toFixed(0)}%  worst day ${inr(worstDay)}  best day ${inr(bestDay)}`);
+  const res = simulate(list, { capital: CAPITAL, riskPct: RISK * 100, leverage: LEV }), m = metrics(res);
+  say(`  ${label.padEnd(46)} ${String(m.trades).padStart(5)} trades taken, ${String(Math.round(m.winRate)).padStart(2)}% won  ` +
+    `${inr(CAPITAL)} -> ${inr(res.final).padStart(12)}  (${m.netPct.toFixed(0)}%)  worst fall ${m.maxDDPct.toFixed(0)}%  worst day ${inr(m.worstDay)}  best day ${inr(m.bestDay)}`);
 }
 say(); say(`Account: ${inr(CAPITAL)}, ${(RISK * 100).toFixed(1)}% of the balance risked per trade, up to ${LEV}x intraday leverage, costs included`);
 account('every triggered plan, best confidence first', T);

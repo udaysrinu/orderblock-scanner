@@ -122,6 +122,9 @@ const server = http.createServer((req, res) => {
   const rp = at ? replay(at) : null;
   if (at && !rp) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"error":"no stored candles for that instant; run node backfill.js"}'); }
   if (url.pathname === '/api/replay/days') return json(res, { days: replayDays(history()) });
+  if (url.pathname === '/api/trades') {       // the backtest's triggered plans, for the Simulation page
+    return fs.readFile(path.join(ROOT, 'backtest', 'trades.csv'), (err, buf) => { res.writeHead(err ? 404 : 200, { 'Content-Type': 'text/csv', 'Cache-Control': 'no-store' }); res.end(err ? '' : buf); });
+  }
   if (url.pathname === '/api/state') return json(res, rp ? rp.state : state);
   if (url.pathname.startsWith('/logo/')) {
     const sym = decodeURIComponent(url.pathname.slice(6)).toUpperCase();
