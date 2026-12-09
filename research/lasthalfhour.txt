@@ -1,0 +1,8 @@
+Last-half-hour momentum, stock level (Gao, Han, Li, Zhou), fixed rule:
+  signal = sign(09:40 bar close - previous close); hold from the 15:00 bar open to the last bar close; cost 0.10%.
+  59 sessions (2026-09-08 .. 2026-12-04). t = t-statistic of daily mean net return.
+
+  all stock-days                8319 trades   51% win  gross   0.017%  net  -0.083%  total  -Rs 6,90,511  +days 10/59  t  -5.30
+  relative volume >= 1          2389 trades   52% win  gross   0.036%  net  -0.064%  total  -Rs 1,52,371  +days 13/46  t  -3.58
+  relative volume < 1           4091 trades   50% win  gross   0.007%  net  -0.093%  total  -Rs 3,78,934  +days 10/46  t  -4.11
+  (relative volume needs 14 prior sessions, so the two split rows cover fewer sessions than the first row)

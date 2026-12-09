@@ -1,0 +1,40 @@
+Opening-range breakout (Zarattini, Barbon, Aziz 2024), fixed rules:
+  range = 09:15-09:30; direction = sign(09:25 close - 09:15 open); stop order at the range high/low, live 09:30-14:30;
+  stop = X% of the 14-day ATR; exit = stop or the open of the first bar from 15:15; no target; cost 0.10% round trip.
+  142 stocks, 46 usable sessions (2026-09-28 .. 2026-12-04), 6503 stock-days.
+  t = t-statistic of daily mean net return (days are the unit). "pess net" counts a trade as stopped when its entry bar also reached the stop.
+
+Stop = 10% of ATR
+  all stocks                  5058 trades   24% win  gross   0.123%  net   0.023%  R   0.45  total   Rs 1,18,249  +days 21/46  t   0.82  pess net  -0.114%  (entry-bar ambiguity 43%)
+  relative volume >= 1        1832 trades   22% win  gross   0.156%  net   0.056%  R   0.58  total   Rs 1,03,106  +days 22/46  t   1.25  pess net  -0.124%  (entry-bar ambiguity 53%)
+  top 20 by relative volume    691 trades   22% win  gross   0.183%  net   0.083%  R   0.66  total     Rs 57,133  +days 23/46  t   1.55  pess net  -0.129%  (entry-bar ambiguity 62%)
+Stop = 25% of ATR
+  all stocks                  5058 trades   42% win  gross   0.151%  net   0.051%  R   0.23  total   Rs 2,58,668  +days 26/46  t   1.25  pess net   0.037%  (entry-bar ambiguity 3%)
+  relative volume >= 1        1832 trades   40% win  gross   0.191%  net   0.091%  R   0.29  total   Rs 1,67,148  +days 24/46  t   1.59  pess net   0.063%  (entry-bar ambiguity 6%)
+  top 20 by relative volume    691 trades   38% win  gross   0.223%  net   0.123%  R   0.34  total     Rs 85,137  +days 24/46  t   1.72  pess net   0.055%  (entry-bar ambiguity 10%)
+Stop = 50% of ATR
+  all stocks                  5058 trades   53% win  gross   0.157%  net   0.057%  R   0.12  total   Rs 2,90,224  +days 24/46  t   1.14  pess net   0.055%  (entry-bar ambiguity 0%)
+  relative volume >= 1        1832 trades   51% win  gross   0.193%  net   0.093%  R   0.15  total   Rs 1,69,903  +days 23/46  t   1.34  pess net   0.088%  (entry-bar ambiguity 0%)
+  top 20 by relative volume    691 trades   48% win  gross   0.196%  net   0.096%  R   0.15  total     Rs 66,083  +days 24/46  t   1.10  pess net   0.087%  (entry-bar ambiguity 1%)
+Stop = 100% of ATR
+  all stocks                  5058 trades   54% win  gross   0.151%  net   0.051%  R   0.06  total   Rs 2,56,670  +days 23/46  t   0.91  pess net   0.051%  (entry-bar ambiguity 0%)
+  relative volume >= 1        1832 trades   53% win  gross   0.191%  net   0.091%  R   0.07  total   Rs 1,66,672  +days 25/46  t   1.17  pess net   0.091%  (entry-bar ambiguity 0%)
+  top 20 by relative volume    691 trades   51% win  gross   0.204%  net   0.104%  R   0.08  total     Rs 72,094  +days 24/46  t   1.07  pess net   0.104%  (entry-bar ambiguity 0%)
+
+Mean gross % per trade by relative volume, stop = 10% of ATR (should rise if the paper's effect is here)
+  < 0.5     1259 trades  gross   0.083%  mean R   0.27
+  0.5 - 1   1967 trades  gross   0.118%  mean R   0.45
+  1 - 2     1257 trades  gross   0.131%  mean R   0.49
+  2 - 4      418 trades  gross   0.205%  mean R   0.81
+  4+         157 trades  gross   0.228%  mean R   0.72
+
+Mean gross % per trade by relative volume, stop = 50% of ATR (should rise if the paper's effect is here)
+  < 0.5     1259 trades  gross   0.088%  mean R   0.07
+  0.5 - 1   1967 trades  gross   0.169%  mean R   0.13
+  1 - 2     1257 trades  gross   0.189%  mean R   0.15
+  2 - 4      418 trades  gross   0.195%  mean R   0.17
+  4+         157 trades  gross   0.219%  mean R   0.17
+
+Diagnostic (not a pre-declared variant): stop = 50% of ATR, all stocks, by side
+  long                        2380 trades   50% win  gross   0.159%  net   0.059%  R   0.12  total   Rs 1,40,490  +days 22/46  t  -0.36  pess net   0.057%  (entry-bar ambiguity 0%)
+  short                       2678 trades   55% win  gross   0.156%  net   0.056%  R   0.12  total   Rs 1,49,733  +days 20/46  t  -0.63  pess net   0.053%  (entry-bar ambiguity 0%)

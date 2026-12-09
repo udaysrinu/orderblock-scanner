@@ -1,0 +1,28 @@
+Monthly momentum on daily bars (fixed rule): on the last trading day of each month, rank stocks by their return from
+12 months ago to 1 month ago, buy the top 15 at equal weight, hold one month. Cost 0.15% of traded value per side.
+  142 of 143 stocks downloaded (failed: LTIM 404); 119 months tested, 2017-01 .. 2026-11.
+
+  Momentum 12-1, top 15          CAGR  30.1%  vol  24.2%  Sharpe 1.22  max fall  31%  months up 67%  best yr 2023 98%  worst yr 2018 -4%  Rs 1,00,000 -> Rs 13,62,518  turnover 28%/month
+  Equal weight, all eligible     CAGR  22.8%  vol  19.6%  Sharpe 1.16  max fall  31%  months up 68%  best yr 2023 57%  worst yr 2018 -5%  Rs 1,00,000 -> Rs 7,66,971  turnover 4%/month
+  Nifty 50 (price, no dividends) CAGR  12.4%  vol  16.7%  Sharpe 0.79  max fall  29%  months up 57%  best yr 2017 29%  worst yr 2018 3%  Rs 1,00,000 -> Rs 3,19,462
+
+Robustness (declared in advance, nothing else was tried)
+  Momentum 6-1, top 15           CAGR  23.3%  vol  24.7%  Sharpe 0.98  max fall  35%  months up 65%  best yr 2021 80%  worst yr 2025 -8%  Rs 1,00,000 -> Rs 7,97,490
+  Momentum 12-1, top 10          CAGR  32.7%  vol  25.8%  Sharpe 1.24  max fall  33%  months up 66%  best yr 2023 104%  worst yr 2018 -2%  Rs 1,00,000 -> Rs 16,51,876
+  Momentum 12-1, top 30          CAGR  26.0%  vol  21.3%  Sharpe 1.20  max fall  30%  months up 66%  best yr 2023 75%  worst yr 2018 -4%  Rs 1,00,000 -> Rs 9,86,320
+
+Last 3 years only
+  Momentum 12-1, top 15          CAGR  18.5%  vol  22.8%  Sharpe 0.86  max fall  26%  months up 58%  best yr 2024 44%  worst yr 2025 6%  Rs 1,00,000 -> Rs 1,66,588
+  Equal weight, all eligible     CAGR  18.3%  vol  18.3%  Sharpe 1.01  max fall  20%  months up 72%  best yr 2024 29%  worst yr 2025 11%  Rs 1,00,000 -> Rs 1,65,630
+  Nifty 50 (price, no dividends) CAGR   9.1%  vol  15.6%  Sharpe 0.64  max fall  15%  months up 56%  best yr 2025 11%  worst yr 2024 9%  Rs 1,00,000 -> Rs 1,29,888
+
+Trend rule (fixed): buy when the close is the highest of the last 55 sessions, sell when it is the lowest of the last 20.
+  3739 trades (77 still open, marked at the last close)  44% win  average win 16.2%  average loss -5.9%  mean net 3.78% a trade  average hold 36 sessions  total on Rs 1,00,000 a trade Rs 1,41,23,975
+  mean net % by entry year: 2016 2.7% (260)  2017 2.7% (360)  2018 -1.7% (270)  2019 -0.2% (321)  2020 11.3% (368)  2021 5.0% (362)  2022 0.5% (350)  2023 12.9% (410)  2024 3.5% (322)  2025 1.2% (376)  2026 -0.2% (340)
+  for scale: the Nifty 50 rose 12.0% a year over the same 10.7 years; an average 36-session hold at that rate is 1.6%.
+
+Survivorship warning
+  The 143 symbols are today's F&O list. A stock that fell out of F&O, was merged or collapsed in the last 11 years is not here,
+  so every long-only number above is too good, the equal-weight benchmark included. The momentum-minus-equal-weight gap is less affected
+  than the levels, because both sides use the same survivors.
+  33 of 142 stocks start after 2016-01-01 (listed later), and 9 have under 5 years. Eligible stocks at the first test month: 109.
