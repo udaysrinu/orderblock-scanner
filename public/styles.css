@@ -427,3 +427,31 @@ body.replaying .topbar { z-index: 52; }
 .ex-parts > div > i { position: relative; height: 8px; background: linear-gradient(var(--line2), var(--line2)) 50% 0 / 1px 100% no-repeat; }
 .ex-parts > div > i > i { position: absolute; top: 1px; height: 6px; border-radius: 2px; } .ex-parts i.up { background: var(--g); } .ex-parts i.dn { background: var(--r); }
 .ex-checks { list-style: none; padding: 0; margin: 0 0 10px; font-size: 13px; line-height: 1.7; font-weight: 600; }
+
+/* paper trading */
+.paper-bar { position: sticky; top: 63px; z-index: 29; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; padding: 6px 16px; font-size: 12px; color: var(--tx2); background: color-mix(in srgb, var(--bg2) 94%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); }
+.paper-bar[hidden] { display: none; }
+.paper-bar b { color: var(--tx); font-family: var(--mono); } .paper-bar > b:first-child { font-family: Inter; color: var(--amber); }
+.paper-bar b.up, .paper-bar i.up { color: var(--g); } .paper-bar b.dn, .paper-bar i.dn { color: var(--r); } .paper-bar i { font-style: normal; font-family: var(--mono); }
+.paper-bar a { cursor: pointer; padding: 2px 8px; border-radius: 6px; background: var(--panel2); color: var(--tx); font-weight: 700; margin-left: 4px; }
+.paper-bar button { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line2); color: var(--tx2); }
+.paper-bar .hint { color: var(--tx3); }
+body.replaying.pipe .pipeline { height: calc(100vh - 63px - 34px); }
+body.replaying .paper-bar { z-index: 52; }
+.pp, .pp-note { margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); background: var(--panel); font-size: 13px; }
+.pp-note { color: var(--tx2); line-height: 1.5; }
+.pp h4 { margin: 0 0 8px; font-size: 14px; } .pp h4 small { color: var(--tx3); font-weight: 600; margin-left: 8px; } .pp p { margin: 0 0 8px; color: var(--tx2); line-height: 1.5; } .pp p b { color: var(--tx); } .pp b.up { color: var(--g); } .pp b.dn { color: var(--r); }
+.pp-side { display: flex; gap: 6px; margin-bottom: 10px; } .pp-side button { flex: 1; padding: 8px; border-radius: 9px; font-weight: 800; border: 1px solid var(--line2); color: var(--tx2); }
+.pp-side button[data-side=BUY].on { background: var(--gbg); color: var(--g); border-color: var(--g); } .pp-side button[data-side=SELL].on { background: var(--rbg); color: var(--r); border-color: var(--r); }
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.pp-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--tx2); }
+.pp-grid input, .pp-grid select, .pp-grid output { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; color: var(--tx); font: 600 13px var(--mono); color-scheme: dark; }
+[data-theme=light] .pp-grid input, [data-theme=light] .pp-grid select { color-scheme: light; }
+.pp-grid small { color: var(--tx3); font-weight: 500; }
+.pp-sum { font-size: 12px; } .pp-sum .dn { color: var(--r); font-weight: 700; }
+.pp-go { padding: 9px 14px; border-radius: 10px; font-weight: 800; font-size: 13px; border: 1px solid var(--line2); color: var(--tx); background: var(--panel2); }
+.pp-go.buy { background: var(--g); color: #04130c; border-color: var(--g); } .pp-go.sell { background: var(--r); color: #1a0308; border-color: var(--r); } .pp-go:disabled { opacity: .45; cursor: not-allowed; }
+.pp-list { padding: 4px 2px 16px; } .pp-list h3 { margin: 14px 0 8px; } .pp-list p { margin: 10px 0; }
+.pp-list table.sig { width: 100%; border-collapse: collapse; font-size: 12px; } .pp-list table.sig th, .pp-list table.sig td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pp-list table.sig th { color: var(--tx3); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
+.pp-list td.up { color: var(--g); } .pp-list td.dn { color: var(--r); }

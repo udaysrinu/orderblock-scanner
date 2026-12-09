@@ -1,5 +1,6 @@
 import { renderSim } from './simpage.js';
 import { renderExplain } from './explain.js';
+import { paper } from './paper.js';
 import { drawStrip, drawFlow, drawFunnel, drawTile, drawSpark, drawOB, ringSVG, fmt, pct, istTime, logo } from './charts.js';
 import { initPipeline, renderPipeline, spotlight, fmtL } from './pipeline.js';
 
@@ -104,6 +105,7 @@ async function loadReplay() {
   S = r.S; FLOW = r.FLOW;
   bySym.clear(); S.stocks.forEach((s) => bySym.set(s.sym, s));
   renderAll();                                 // not forced: cards that keep their place update in place
+  paper.tick(at).then(() => { if (AT === at) paperRefresh(); });   // settle pretend trades up to this instant
   if (m < 930) fetchReplay(`${day}T${hm(m + 5)}`);   // warm the next step
 }
 let playTimer = null;
@@ -117,15 +119,20 @@ function togglePlay() {
   playTimer = setInterval(() => { t.value = Math.min(930, rpMin() + 5); loadReplay(); if (+t.value >= 930) stopPlay(); }, 450);
   loadReplay();
 }
+// Paper trading: redraw the account strip and, if a stock is open, its ticket.
+function paperRefresh() {
+  paper.bar($('#paperBar'), AT, bySym, { openStock, openSheet: (h) => { openSheet(h); sheet = { type: 'paper' }; }, refresh: paperRefresh });
+  if (sheet?.type === 'stock') liveSheet();
+}
 function goLive() {
   stopPlay(); AT = null; stockCache.clear(); $('#rpDate').value = ''; $('#rpLive').hidden = true;
-  document.body.classList.remove('replaying');
+  document.body.classList.remove('replaying'); $('#paperBar').hidden = true;
   fetch('/api/flow').then((r) => r.json()).then((f) => { if (!AT) FLOW = f; });   // the board itself returns with the next 1s tick
 }
 fetch('/api/replay/days').then((r) => r.json()).then(({ days }) => {
   if (!days.length) return;                    // nothing stored yet: run node backfill.js
   $('#replay').hidden = false; $('#rpDate').min = days[0]; $('#rpDate').max = days.at(-1);
-  $('#rpDate').onchange = () => { AT = null; loadReplay(); }; $('#rpTime').oninput = loadReplay; $('#rpLive').onclick = goLive; $('#rpPlay').onclick = togglePlay;
+  $('#rpDate').onchange = () => { AT = null; stopPlay(); $('#rpTime').value = 570; loadReplay(); }; $('#rpTime').oninput = loadReplay; $('#rpLive').onclick = goLive; $('#rpPlay').onclick = togglePlay;
 }).catch(() => {});
 
 // keep the newest flow point in step with the 1s ticks
@@ -367,6 +374,7 @@ async function openStock(sym, list, mode = 'full') {
       <div class="btns"><button class="pill-btn" data-go="flow">FLOW</button>${s.status !== 'HERD' ? '<button class="pill-btn" data-go="tile">TILE</button>' : ''}<button class="pill-btn" data-go="setup">SETUP</button><span class="muted">${idx + 1}/${list.length}</span></div></div>
     <div class="sh-spark"><canvas></canvas></div>
     ${mode === 'full' ? '<div class="sh-chart"><canvas></canvas></div>' : ''}
+    <div data-paper></div>
     <div class="plan-box" data-plan></div>
     <div class="stats" data-stats></div>
     ${mode === 'compact' ? '<p style="text-align:center;margin-top:14px"><button class="pill-btn" data-full>OPEN FULL CHART</button></p>' : ''}`);
@@ -424,6 +432,7 @@ async function liveSheet(fetchNow) {
   const cv = b.querySelector('.sh-chart canvas');
   if (cv) drawOB(cv, { ...data, analysis: { ...data.analysis, ...pick(s) } }, s, { plan: data.plan?.plan });
   renderPlanBox(b.querySelector('[data-plan]'), s, data);
+  paper.ticket(b.querySelector('[data-paper]'), s, AT, data.plan?.plan, paperRefresh);
 }
 
 const STATE_CLS = { TRIGGERED: 'go', ARMED: 'armed', WAIT: 'wait', INVALID: 'bad', EXPIRED: 'off', LATE: 'off' };
