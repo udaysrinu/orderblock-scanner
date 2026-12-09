@@ -12,6 +12,47 @@ Live prices for 141 F&O stocks · order blocks, BOS, FVG, VWAP · real futures O
 
 ---
 
+## Start here: what the recommendations are, and why they lose money
+
+This fork adds a replay, a backtest and this explanation to the original scanner. Read these three pictures before trusting any signal the app shows.
+
+### 1. What the app does every 5 minutes
+
+A new candle closes every 5 minutes. Each time, the app reads each stock's candles so far, decides whether a rule says "buy" or "sell", and writes a plan: where to enter, where to give up (the stop), and where to take profit (the targets). A "simulation" is the same loop run over past days, pretending every plan was followed.
+
+![How a recommendation is made](docs/diagrams/how-a-recommendation-is-made.png)
+
+### 2. Where the recommendations come from
+
+They come from technical analysis: rules that look only at past price and volume. The app uses three old, public ones.
+
+![The three rules](docs/diagrams/the-three-rules.png)
+
+| Rule | In plain words |
+|---|---|
+| Opening-range breakout | Note the high and low of 9:15 to 9:30. If a later candle closes above that high, buy (below the low, sell). |
+| Pullback to an order block | Find the last opposite-coloured candle before a strong move. When the price drifts back into that candle's range, buy. |
+| Pullback to the day's average | In an uptrend, buy when the price dips to the day's volume-weighted average price (VWAP). |
+
+The "confidence" shown next to a plan is not a probability. It is how many of six yes/no checks pass: 5 of 6 shows as 83%.
+
+### 3. Why the trades lose
+
+Replaying 56 sessions gave 14,823 trades. Before costs they win 48% of the time and capture 0.025% of the trade's value. Buying and selling costs about 0.10%.
+
+![Why the trades lose](docs/diagrams/why-the-trades-lose.png)
+
+- **A small win rate above 50% is not enough.** What matters is the win rate needed after costs. The cost is the same rupees whatever the stop, so with a stop 0.37% away it is about a quarter of the risk on every trade, and break-even needs about 63% winners. With a stop 5% away, held for days, the same cost is a few percent of the risk and about 52% is enough.
+- **The rules are public.** Every trader and every algorithm sees the same levels.
+- **Five-minute moves are mostly noise.** The stops sit inside the normal wobble, so half the trades are stopped out.
+- **The score mostly ranks what has already moved.** The top 3 stocks on the board were the worst group.
+
+The numbers are in [`backtest/report.txt`](backtest/report.txt). In the app, **How a call is made** walks one stock through these steps on its own chart, and **Simulation** lets you change the cost, the amount and the filters.
+
+The diagrams are editable: each PNG in `docs/diagrams/` has its `.drawio` file beside it.
+
+Nothing here is investment advice.
+
 ## Contents
 
 - [Screens](#screens)
