@@ -36,7 +36,27 @@ They come from technical analysis: rules that look only at past price and volume
 
 The "confidence" shown next to a plan is not a probability. It is how many of six yes/no checks pass: 5 of 6 shows as 83%.
 
-### 3. Why the trades lose
+### 3. One real trade, start to finish
+
+MAZDOCK on 3 December 2026, using the opening-range breakout rule. This was a plan with 83% confidence, and it counts as a win.
+
+![One real trade](docs/diagrams/one-real-trade.png)
+
+| Step | Time | What happened |
+|---|---|---|
+| 1 | 9:15 to 9:30 | The opening range forms: low ₹1,914.80, high ₹1,948. |
+| 2 | 10:10 | A candle closes at ₹1,961.30, above the range. The rule now wants to buy near the range high. |
+| 3 | 10:35 | The price is back at ₹1,948.30. Buy. Stop ₹1,943.95, so the risk is ₹4.35 a share, 0.22% of the price. Targets ₹1,954.08 and ₹1,960.15. |
+| 4 | 10:40 | The next candle touches ₹1,955.30. Half is sold at target 1 for +₹5.78 a share. The stop moves up to the entry price. |
+| 5 | 10:45 | The following candle dips to ₹1,945.10. The other half is sold at the entry price, for no gain. |
+
+On ₹1,00,000 that is 51 shares: +₹148 from the trade, minus ₹100 of costs, leaves **+₹48**. Three things to notice:
+
+- Target 1 was reached by ₹1.22. One rupee less and the whole position would have been stopped out, for about −₹320 after costs.
+- The stop was ₹4.35 away on a stock that moved ₹10 in an average 5-minute candle that morning. Normal wobble decides the result.
+- Target 2 was never reached, and the stock closed the day at ₹1,948, where it was bought.
+
+### 4. Why the trades lose
 
 Replaying 56 sessions gave 14,823 trades. Before costs they win 48% of the time and capture 0.025% of the trade's value. Buying and selling costs about 0.10%.
 
